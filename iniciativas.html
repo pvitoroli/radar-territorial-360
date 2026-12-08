@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iniciativas | Radar Territorial 360°</title>
+<meta name="theme-color" content="#0f1620">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* ============ TOKENS (iguais às demais páginas) ============ */
+:root{
+  --ink:#141a22; --ink-2:#4a5664; --muted:#8a95a1; --line:#e6e9ec;
+  --paper:#f7f7f5; --night:#0f1620; --orange:#f04a24; --amber:#f39a26;
+  --grad:linear-gradient(110deg,#f39a26 0%,#f04a24 30%,#c42a6e 65%,#6b2d97 100%);
+  --radius:18px; --pad:clamp(20px,5vw,88px);
+  font-family:'DM Sans',system-ui,sans-serif; color:var(--ink);
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none} button,input,select{font:inherit;color:inherit} button{cursor:pointer}
+:focus-visible{outline:3px solid #ff9b7d;outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:Manrope,sans-serif;margin:0}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--orange)}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+[hidden]{display:none!important}
+.empty{color:#a7b0b9;font-style:italic}
+
+/* ============ CABEÇALHO ============ */
+.header{position:fixed;inset:0 0 auto 0;z-index:1000;height:74px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);transition:background .35s,box-shadow .35s,color .35s;color:#fff}
+.header.solid{background:rgba(255,255,255,.92);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--line);color:var(--ink)}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:34px;height:34px}
+.brand-name{font-family:Manrope;font-weight:800;font-size:16px;letter-spacing:-.02em;line-height:1}
+.brand-name small{display:block;font:600 9px 'DM Sans';letter-spacing:.24em;opacity:.65;margin-top:5px}
+.nav{display:flex;gap:clamp(14px,2.2vw,36px);align-items:center}
+.nav a{font-size:13px;font-weight:500;opacity:.78;position:relative;padding:6px 0}
+.nav a:hover,.nav a.active{opacity:1}
+.nav a.active::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;border-radius:2px;background:var(--orange)}
+.header-actions{display:flex;gap:10px;align-items:center}
+.btn-ghost{border:1px solid rgba(255,255,255,.4);border-radius:40px;padding:9px 16px;font-size:12px;font-weight:700}
+.header.solid .btn-ghost{border-color:var(--line)}
+.burger{display:none;background:none;border:0;font-size:22px}
+
+/* ============ FAIXA ESCURA ============ */
+.band{background:radial-gradient(1100px 500px at 80% 0%,#2a1a33 0%,var(--night) 65%);color:#fff;position:relative;overflow:hidden}
+.band::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(circle at 75% 20%,#000,transparent 70%);pointer-events:none}
+.hero{padding:128px var(--pad) 56px}
+.hero-row{position:relative;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:end}
+.hero h1{font-size:clamp(40px,5.4vw,84px);letter-spacing:-.045em;line-height:.98;margin:18px 0 16px}
+.hero p{color:#b9c3ce;max-width:540px;line-height:1.7;margin:0;font-size:15px}
+.hero-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.hk{border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:18px 20px;background:rgba(255,255,255,.03)}
+.hk strong{display:block;font:800 34px Manrope;letter-spacing:-.03em}
+.hk span{font-size:11.5px;color:#93a0ad;line-height:1.5;display:block}
+.axis-bar{position:relative;display:flex;height:12px;border-radius:12px;overflow:hidden;margin-top:30px;gap:2px}
+.axis-bar div{height:100%;transition:flex .8s}
+.axis-legend{position:relative;display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:#c9d1d9}
+.axis-legend span{display:inline-flex;gap:7px;align-items:center}
+.axis-legend i{width:9px;height:9px;border-radius:50%}
+
+/* ============ SEÇÕES ============ */
+.section{padding:90px var(--pad)}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:34px;flex-wrap:wrap}
+.section-head h2{font-size:clamp(30px,3.4vw,52px);letter-spacing:-.04em;line-height:1.03;margin-top:14px;max-width:700px}
+.section-head p{max-width:440px;color:var(--ink-2);line-height:1.7;font-size:14px;margin:0}
+.note{font-size:12.5px;color:var(--muted);background:#f1f2f2;border-radius:12px;padding:12px 14px;line-height:1.6}
+.note.warn{background:#fff6ea;color:#8a5a17}
+
+/* eixos */
+.axes{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.axis{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;text-align:left;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.axis:hover,.axis.on{transform:translateY(-4px);box-shadow:0 16px 32px rgba(0,0,0,.07)}
+.axis.on{border-color:var(--c)}
+.axis::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--c)}
+.axis .ico{font-size:22px}
+.axis b{display:block;font:800 16px Manrope;letter-spacing:-.02em;margin:14px 0 6px}
+.axis small{font-size:12px;color:var(--muted)}
+.axis strong{display:block;font:800 30px Manrope;margin-top:14px;color:var(--c)}
+
+/* toolbar */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:28px 0 18px}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:40px;padding:11px 18px;min-width:240px;flex:1;max-width:340px}
+.search input{border:0;outline:0;background:transparent;width:100%;font-size:14px}
+.select{background:#fff;border:1px solid var(--line);border-radius:40px;padding:11px 16px;font-size:13.5px;max-width:240px}
+.clear{border:0;background:none;font-size:12.5px;font-weight:700;color:var(--orange)}
+.count{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+
+/* cartões */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;text-align:left;padding:24px;display:flex;flex-direction:column;gap:14px;transition:transform .25s,box-shadow .25s;position:relative;overflow:hidden}
+.card:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(0,0,0,.08)}
+.card::after{content:"";position:absolute;right:-50px;top:-50px;width:140px;height:140px;border-radius:50%;background:var(--c);opacity:.08}
+.card .top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.card h3{font-size:20px;letter-spacing:-.03em;line-height:1.15}
+.card p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.6}
+.pill{font-size:10.5px;font-weight:700;padding:5px 9px;border-radius:20px;background:#f3f4f5;color:var(--ink-2);display:inline-flex;gap:6px;align-items:center}
+.pill.soft{background:#fff6ea;color:#8a5a17}
+.pill.ok{background:#e9f8f0;color:#1d7a4b}
+.pill.axis-p{color:#fff;background:var(--c)}
+.reach{display:flex;gap:5px;flex-wrap:wrap}
+.reach i{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:11px;padding:5px 8px;border-radius:20px;background:#f6f7f8}
+.reach i b{width:7px;height:7px;border-radius:50%}
+.card .foot{display:flex;justify-content:space-between;align-items:end;margin-top:auto;border-top:1px solid var(--line);padding-top:14px}
+.card .foot strong{font:800 24px Manrope}
+.card .foot small{display:block;font-size:10.5px;color:var(--muted)}
+.card .go{font-size:18px;color:var(--muted)}
+
+/* calendário */
+.cal-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+.cal{width:100%;border-collapse:collapse;min-width:900px;font-size:12.5px}
+.cal th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:14px 6px;border-bottom:1px solid var(--line)}
+.cal th:first-child{text-align:left;padding-left:20px;width:260px}
+.cal td{border-bottom:1px solid #f3f4f5;padding:8px 3px;height:38px}
+.cal td.n{padding-left:20px;font-weight:600;cursor:pointer;white-space:nowrap}
+.cal td.n:hover{color:var(--orange)}
+.cal td.n small{display:block;font-weight:500;font-size:10.5px;color:var(--muted)}
+.cal .slot{height:16px;border-radius:5px;background:var(--c)}
+.cal td.now{background:rgba(240,74,36,.05)}
+.cal tr.grp td{background:#fafafa;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:10px 20px;height:auto}
+
+/* ============ FICHA ============ */
+.p-hero{padding:116px var(--pad) 60px}
+.back{position:relative;display:inline-flex;gap:8px;align-items:center;color:#b9c3ce;font-size:13px;font-weight:600;background:none;border:0;padding:0;margin-bottom:26px}
+.back:hover{color:#fff}
+.p-row{position:relative;display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:end}
+.p-hero h1{font-size:clamp(36px,4.8vw,72px);letter-spacing:-.045em;line-height:1;margin:16px 0 18px}
+.p-hero p.lead{color:#c3ccd6;font-size:15.5px;line-height:1.75;margin:0;max-width:620px}
+.p-tags{display:flex;gap:8px;flex-wrap:wrap}
+.p-tags .pill{background:rgba(255,255,255,.1);color:#fff}
+.p-tags .pill.axis-p{background:var(--c)}
+.p-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.p-body{display:grid;grid-template-columns:1fr 380px;gap:22px;padding:40px var(--pad) 90px;align-items:start}
+.blk{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px;margin-bottom:18px}
+.blk h3{font-size:20px;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.blk h3 small{font:600 11px 'DM Sans';color:var(--muted)}
+.blk .lead{font-size:14.5px;line-height:1.8;color:var(--ink-2);margin:16px 0 0}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.kv div{border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+.kv b{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.kv p{margin:0;font-size:13.5px;line-height:1.6}
+.proj{display:grid;gap:10px;margin-top:18px}
+.pj{display:grid;grid-template-columns:6px 1fr auto;gap:14px;border:1px solid var(--line);border-radius:14px;padding:15px 16px}
+.pj .sw{border-radius:4px;background:var(--c)}
+.pj b{display:block;font-size:14.5px}
+.pj small{font-size:11.5px;color:var(--muted)}
+.pj p{margin:6px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.6}
+.st{font-size:10.5px;font-weight:700;padding:5px 9px;border-radius:20px;white-space:nowrap;align-self:start}
+.st.ativo{background:#e9f8f0;color:#1d7a4b}.st.concluido{background:#eef0f3;color:#4a5664}.st.planejado{background:#fff6ea;color:#8a5a17}
+.slots{display:grid;gap:8px;margin-top:18px}
+.slot-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1.5px dashed var(--line);border-radius:12px;padding:13px 15px;font-size:13px}
+.slot-row b{display:inline-flex;align-items:center;gap:8px}
+.slot-row i{width:9px;height:9px;border-radius:50%}
+.slot-row span{font-size:11.5px;color:var(--muted)}
+.res{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.res div{border:1px solid var(--line);border-radius:14px;padding:16px}
+.res strong{display:block;font:800 28px Manrope;letter-spacing:-.03em}
+.res span{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.res small{display:block;font-size:10.5px;color:var(--muted);margin-top:8px}
+.ods{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.ods span{width:62px;height:62px;border-radius:10px;color:#fff;font:800 20px Manrope;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1}
+.ods span small{font:700 8px 'DM Sans';letter-spacing:.1em;margin-top:4px;opacity:.85}
+.timeline{position:relative;margin-top:22px;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--c),#e6e9ec)}
+.tl{position:relative;padding-bottom:20px}.tl:last-child{padding-bottom:0}
+.tl::before{content:"";position:absolute;left:-25px;top:4px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--c)}
+.tl time{font-size:11px;font-weight:700;color:var(--muted)}
+.tl b{display:block;font-size:14.5px;margin:4px 0}
+.tl p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.65}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.gal a{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#eef0f2}
+.gal img{width:100%;height:100%;object-fit:cover}
+.gal-empty{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.gal-empty div{aspect-ratio:4/3;border-radius:12px;border:1.5px dashed var(--line);display:grid;place-items:center;color:#b9c0c7;font-size:22px}
+.side .blk{padding:22px}
+.map-box{position:relative;height:300px;border-radius:14px;overflow:hidden;margin-top:14px;background:#dfe6e8}
+#iniMap{position:absolute;inset:0}
+.map-label{background:transparent;border:0;box-shadow:none;color:#fff;font:800 11px Manrope;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.map-label::before{display:none}
+.mun-list{display:grid;gap:6px;margin-top:14px}
+.mun-list a{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:13px;font-weight:600}
+.mun-list a:hover{background:#fff3ee}
+.mun-list i{width:9px;height:9px;border-radius:50%}
+.mun-list span{flex:1}
+.mun-list small{font-size:11.5px;color:var(--muted);font-weight:500}
+.related{display:grid;gap:6px;margin-top:14px}
+.related button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:10px;font-size:13.5px;font-weight:600}
+.related button:hover{background:#fff3ee}
+.related i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.related span{flex:1}
+.actions{display:grid;gap:8px;margin-top:14px}
+.actions button{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px 14px;font-size:13px;font-weight:700;width:100%}
+.pn{display:flex;gap:10px;padding:0 var(--pad) 90px}
+.pn button{flex:1;border:1px solid var(--line);background:#fff;border-radius:16px;padding:20px;text-align:left}
+.pn button:last-child{text-align:right}
+.pn small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.pn b{font:800 18px Manrope;letter-spacing:-.02em}
+
+.footer{background:#0a1018;color:#8794a2;padding:34px var(--pad);display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;font-size:12px}
+.footer b{color:#fff}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;background:var(--night);color:#fff;padding:13px 20px;border-radius:40px;font-size:13px;z-index:2000;transition:.3s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.fade{animation:fade .5s ease}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ============ RESPONSIVO ============ */
+@media (max-width:1200px){.axes{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:980px){.hero-row,.p-row,.p-body{grid-template-columns:1fr}.hero-kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){
+  .nav{position:fixed;top:74px;left:0;right:0;background:#fff;color:var(--ink);flex-direction:column;align-items:flex-start;padding:20px var(--pad);gap:16px;box-shadow:0 20px 30px rgba(0,0,0,.08);display:none}
+  .nav.open{display:flex}.burger{display:block}.header-actions .btn-ghost{display:none}
+}
+@media (max-width:600px){
+  .axes,.grid,.kv,.res,.gal,.gal-empty{grid-template-columns:1fr}
+  .hero-kpis{grid-template-columns:1fr 1fr}
+  .search{max-width:none}.select{max-width:none;width:100%}
+  .pn{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="header" id="header">
+  <a class="brand" href="index.html" aria-label="Radar Territorial 360° – início">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#f39a26"/><stop offset=".5" stop-color="#f04a24"/><stop offset="1" stop-color="#c42a6e"/></linearGradient></defs>
+      <circle cx="20" cy="20" r="18" fill="none" stroke="url(#g)" stroke-width="2.4"/>
+      <circle cx="20" cy="20" r="10" fill="none" stroke="url(#g)" stroke-width="2" opacity=".6"/>
+      <path d="M20 20 L35 11" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="20" cy="20" r="3" fill="#f04a24"/>
+    </svg>
+    <span class="brand-name">Radar 360°<small>ARCELORMITTAL PECÉM</small></span>
+  </a>
+  <nav class="nav" id="nav" aria-label="Navegação principal">
+    <a href="index.html">Início</a>
+    <a href="territorios.html">Territórios</a>
+    <a href="comunidades.html">Comunidades</a>
+    <a href="iniciativas.html" class="active">Iniciativas</a>
+    <a href="indicadores.html">Indicadores</a>
+    <a href="sobre.html">Sobre</a>
+  </nav>
+  <div class="header-actions">
+    <a class="btn-ghost" href="backstage.html">● Backstage</a>
+    <button class="burger" id="burger" aria-label="Abrir menu">☰</button>
+  </div>
+</header>
+
+<main>
+<!-- =================== CATÁLOGO =================== -->
+<div id="catalogView">
+  <section class="band hero">
+    <div class="hero-row">
+      <div>
+        <div class="eyebrow">Iniciativas · Radar 360°</div>
+        <h1>O que fazemos,<br>e <span class="grad-text">como fazemos.</span></h1>
+        <p>Os programas e projetos da ArcelorMittal Pecém nos territórios, organizados por eixo de atuação, com alcance, projetos e resultados de cada iniciativa.</p>
+      </div>
+      <div class="hero-kpis">
+        <div class="hk"><strong id="kIni">–</strong><span>iniciativas</span></div>
+        <div class="hk"><strong id="kEixos">–</strong><span>eixos de atuação</span></div>
+        <div class="hk"><strong id="kProj">–</strong><span>projetos informados</span></div>
+      </div>
+    </div>
+    <div class="axis-bar" id="axisBar"></div>
+    <div class="axis-legend" id="axisLegend"></div>
+  </section>
+
+  <section class="section" id="eixos">
+    <div class="section-head">
+      <div><div class="eyebrow">Eixos de atuação</div><h2>Cinco frentes, um território.</h2></div>
+      <p>Clique em um eixo para filtrar o catálogo abaixo.</p>
+    </div>
+    <div class="axes" id="axes"></div>
+
+    <div class="toolbar" id="catalogo">
+      <label class="search"><span aria-hidden="true">⌕</span><input id="fQ" type="search" placeholder="Buscar iniciativa" aria-label="Buscar iniciativa"></label>
+      <select class="select" id="fEixo" aria-label="Eixo"></select>
+      <select class="select" id="fMun" aria-label="Município"></select>
+      <select class="select" id="fTipo" aria-label="Tipo"></select>
+      <select class="select" id="fStatus" aria-label="Status"></select>
+      <button class="clear" id="fClear">Limpar filtros</button>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="results"></div>
+  </section>
+
+  <section class="section" id="calendario" style="padding-top:0">
+    <div class="section-head">
+      <div><div class="eyebrow">Calendário <span id="calYear"></span></div><h2>Quando cada iniciativa acontece.</h2></div>
+      <p>Visão anual para planejar a agenda nos territórios e evitar sobreposições.</p>
+    </div>
+    <div class="cal-wrap"><table class="cal" id="cal"></table></div>
+    <p class="note" id="calNote" style="margin-top:14px" hidden></p>
+  </section>
+</div>
+
+<!-- =================== FICHA =================== -->
+<div id="profileView" hidden></div>
+</main>
+
+<footer class="footer">
+  <span><b>Radar Territorial 360°</b> · ArcelorMittal Pecém · Gerência de Comunicação &amp; Relações Institucionais</span>
+  <span id="sourceInfo">Fonte: base local</span>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   CONFIGURAÇÃO
+   ========================================================= */
+const CONFIG = {
+  DATA_API_URL: '', // URL do Apps Script (futuro). Vazio = base local abaixo.
+  IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=intermediaria`,
+  PAGE_TERRITORIOS: 'territorios.html',
+  PAGE_COMUNIDADES: 'comunidades.html',
+  ANO_CALENDARIO: new Date().getFullYear()
+};
+
+/* =========================================================
+   BASE LOCAL
+   ---------------------------------------------------------
+   INICIATIVA – campos (preencher quando houver informação):
+     eixo        id do eixo (ver EIXOS)
+     tipo        'Programa próprio' | 'Edital' | 'Lei de incentivo' | 'Patrocínio' | 'Doação' | 'Parceria'
+     status      'ativo' | 'concluido' | 'planejado'
+     resumo, objetivo, publico, parceiros
+     indicadores [{ rotulo, valor, unidade, periodo, fonte, restrito:true|false }]
+                 restrito:true = visível só para a equipe (ex.: investimento). NÃO aparece nesta página.
+     ods         [números de 1 a 17]  – validar com a equipe de Sustentabilidade
+     meses       [1..12] meses em que acontece (calendário)
+     edicoes     [{ data:'2026-05-10', titulo, descricao }]
+     fotos       [{ url, legenda }]
+   PROJETO (execuções dentro de uma iniciativa):
+     { id, iniciativaId, nome, executor, municipioId, comunidadeIds:[], periodo, status, descricao }
+   LGPD: não cadastrar dados pessoais de beneficiários.
+   ========================================================= */
+const EIXOS = [
+  { id:'empreendedorismo', nome:'Empreendedorismo e renda', cor:'#f39a26', ico:'◆' },
+  { id:'educacao',         nome:'Educação e inovação',     cor:'#3a7bd5', ico:'▲' },
+  { id:'meio-ambiente',    nome:'Meio ambiente',           cor:'#2bb673', ico:'●' },
+  { id:'relacionamento',   nome:'Relacionamento comunitário', cor:'#c42a6e', ico:'◎' },
+  { id:'investimento',     nome:'Investimento social',     cor:'#6b2d97', ico:'■' }
+];
+
+const LOCAL_DATA = {
+  meta: { fonte: 'Slide Radar Comunidade – Gerência de COM & RI 2026' },
+  municipios: [
+    { id:'sao-goncalo', ibge:'2312403', nome:'São Gonçalo do Amarante', cor:'#f04a24' },
+    { id:'caucaia', ibge:'2303709', nome:'Caucaia', cor:'#c42a6e' },
+    { id:'fortaleza', ibge:'2304400', nome:'Fortaleza', cor:'#6b2d97' },
+    { id:'paracuru', ibge:'2310209', nome:'Paracuru', cor:'#f39a26' }
+  ],
+  iniciativas: [
+    { id:'semana-mei', nome:'Semana do MEI', eixo:'empreendedorismo' },
+    { id:'territorio-empreendedor', nome:'Território Empreendedor', eixo:'empreendedorismo' },
+    { id:'trilha-impacto', nome:'Trilha de Negócios de Impacto', eixo:'empreendedorismo' },
+    { id:'elas-mandam-bem', nome:'Elas Mandam Bem', eixo:'empreendedorismo' },
+    { id:'fabrica-robos', nome:'Fábrica de Robôs', eixo:'educacao' },
+    { id:'trilha-inovacao', nome:'Trilha da Inovação', eixo:'educacao' },
+    { id:'acoes-socioambientais', nome:'Ações Socioambientais', eixo:'meio-ambiente' },
+    { id:'economia-circular', nome:'Economia Circular', eixo:'meio-ambiente' },
+    { id:'dialogo-social', nome:'Diálogo Social', eixo:'relacionamento' },
+    { id:'am-comunidade', nome:'ArcelorMittal na Comunidade', eixo:'relacionamento' },
+    { id:'voluntariado', nome:'Programa Voluntariado', eixo:'relacionamento' },
+    { id:'edital', nome:'Projetos Edital ArcelorMittal Investe', eixo:'investimento', tipo:'Edital' },
+    { id:'incentivados', nome:'Projetos Incentivados', eixo:'investimento', tipo:'Lei de incentivo' },
+    { id:'doacoes', nome:'Doações', eixo:'investimento', tipo:'Doação' },
+    { id:'patrocinios', nome:'Patrocínios (All Might Bodyboarding e Academia Cearense de Letras)', eixo:'investimento', tipo:'Patrocínio' }
+  ],
+  projetos: [],
+  atuacoes: [
+    ...['acoes-socioambientais','am-comunidade','dialogo-social','doacoes','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao'].map(i => ({ municipioId:'sao-goncalo', iniciativaId:i })),
+    { municipioId:'sao-goncalo', iniciativaId:'edital', qtd:7 },
+    ...['acoes-socioambientais','dialogo-social','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao'].map(i => ({ municipioId:'caucaia', iniciativaId:i })),
+    { municipioId:'caucaia', iniciativaId:'edital', qtd:2 },
+    ...['economia-circular','elas-mandam-bem','patrocinios','trilha-impacto'].map(i => ({ municipioId:'fortaleza', iniciativaId:i })),
+    { municipioId:'fortaleza', iniciativaId:'edital', qtd:2 },
+    ...['voluntariado','semana-mei','trilha-inovacao'].map(i => ({ municipioId:'paracuru', iniciativaId:i })),
+    { municipioId:'paracuru', iniciativaId:'edital', qtd:2 },
+    { municipioId:'paracuru', iniciativaId:'territorio-empreendedor', qtd:2 }
+  ],
+  comunidades: []
+};
+
+const INICIATIVA_PADRAO = { tipo:'', status:'', resumo:'', objetivo:'', publico:'', parceiros:'', indicadores:[], ods:[], meses:[], edicoes:[], fotos:[] };
+const STATUS = { ativo:'Ativa', concluido:'Concluída', planejado:'Planejada' };
+const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const ODS_CORES = ['#e5243b','#dda63a','#4c9f38','#c5192d','#ff3a21','#26bde2','#fcc30b','#a21942','#fd6925','#dd1367','#fd9d24','#bf8b2e','#3f7e44','#0a97d9','#56c02b','#00689d','#19486a'];
+
+/* =========================================================
+   UTILITÁRIOS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fmt = n => (n == null || n === '' ? '—' : (isNaN(n) ? esc(n) : Number(n).toLocaleString('pt-BR')));
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2400); }
+async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar automaticamente'); } }
+function fmtDate(d){ const p = String(d || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (d || ''); }
+
+/* =========================================================
+   DADOS
+   ========================================================= */
+let DB;
+async function loadData(){
+  let data = LOCAL_DATA;
+  if (CONFIG.DATA_API_URL){
+    try{
+      const r = await fetch(CONFIG.DATA_API_URL, { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      data = { ...LOCAL_DATA, ...(await r.json()) };
+      $('#sourceInfo').textContent = 'Fonte: Google Sheets (online)';
+    }catch(e){ console.warn('API indisponível, usando base local', e); $('#sourceInfo').textContent = 'Fonte: base local (API indisponível)'; }
+  } else $('#sourceInfo').textContent = 'Fonte: ' + LOCAL_DATA.meta.fonte;
+  data.iniciativas = data.iniciativas.map(i => ({ ...INICIATIVA_PADRAO, ...i }));
+  data.projetos = data.projetos || [];
+  data.comunidades = data.comunidades || [];
+  return data;
+}
+const Q = {
+  eixo: id => EIXOS.find(e => e.id === id) || { id:'', nome:'Eixo a definir', cor:'#8a95a1', ico:'○' },
+  ini: id => DB.iniciativas.find(i => i.id === id),
+  mun: id => DB.municipios.find(m => m.id === id),
+  com: id => DB.comunidades.find(c => c.id === id),
+  atuDe: iniId => DB.atuacoes.filter(a => a.iniciativaId === iniId),
+  munsDe: iniId => Q.atuDe(iniId).map(a => Q.mun(a.municipioId)).filter(Boolean),
+  projDe: iniId => DB.projetos.filter(p => p.iniciativaId === iniId),
+  /* nº de projetos: lista detalhada, ou a quantidade informada no slide */
+  nProj(iniId){
+    const det = Q.projDe(iniId).length;
+    const inf = Q.atuDe(iniId).reduce((s, a) => s + (a.qtd || 0), 0);
+    return Math.max(det, inf);
+  },
+  iniDoEixo: eixoId => DB.iniciativas.filter(i => i.eixo === eixoId),
+  publicos: ini => (ini.indicadores || []).filter(x => !x.restrito)
+};
+
+/* =========================================================
+   CABEÇALHO
+   ========================================================= */
+function initHeader(){
+  const h = $('#header');
+  const onScroll = () => {
+    const band = document.querySelector('#catalogView:not([hidden]) .band, #profileView:not([hidden]) .band');
+    h.classList.toggle('solid', window.scrollY > ((band ? band.offsetHeight : 300) - 80));
+  };
+  window.addEventListener('scroll', onScroll, { passive:true }); onScroll();
+  window._headerUpdate = onScroll;
+  $('#burger').onclick = () => $('#nav').classList.toggle('open');
+}
+
+/* =========================================================
+   ROTEAMENTO
+   ========================================================= */
+function route(){
+  const id = new URLSearchParams(location.search).get('id');
+  const ini = id && Q.ini(id);
+  if (ini){ $('#catalogView').hidden = true; $('#profileView').hidden = false; renderProfile(ini); }
+  else { $('#profileView').hidden = true; $('#catalogView').hidden = false; destroyMap(); }
+  window.scrollTo({ top:0 });
+  document.title = (ini ? ini.nome + ' | ' : '') + 'Iniciativas | Radar Territorial 360°';
+  window._headerUpdate && window._headerUpdate();
+}
+function openIni(id){ const u = new URL(location.href); u.search = ''; u.searchParams.set('id', id); history.pushState(null, '', u); route(); }
+function openCatalog(){ const u = new URL(location.href); u.search = ''; history.pushState(null, '', u); route(); }
+window.addEventListener('popstate', route);
+
+/* =========================================================
+   CATÁLOGO – HERO E EIXOS
+   ========================================================= */
+function renderHero(){
+  const total = DB.iniciativas.length;
+  $('#kIni').textContent = total;
+  $('#kEixos').textContent = EIXOS.length;
+  $('#kProj').textContent = DB.iniciativas.reduce((s, i) => s + Q.nProj(i.id), 0) || '—';
+  $('#axisBar').innerHTML = EIXOS.map(e => `<div style="flex:${Q.iniDoEixo(e.id).length};background:${e.cor}" title="${esc(e.nome)}"></div>`).join('');
+  $('#axisLegend').innerHTML = EIXOS.map(e => `<span><i style="background:${e.cor}"></i>${esc(e.nome)} · ${Q.iniDoEixo(e.id).length}</span>`).join('');
+}
+function renderAxes(){
+  $('#axes').innerHTML = EIXOS.map(e => {
+    const inis = Q.iniDoEixo(e.id);
+    return `<button class="axis ${F.eixo === e.id ? 'on' : ''}" data-eixo="${e.id}" style="--c:${e.cor}">
+      <span class="ico" style="color:${e.cor}">${e.ico}</span>
+      <b>${esc(e.nome)}</b>
+      <small>${inis.map(i => esc(i.nome.split(' (')[0])).join(' · ')}</small>
+      <strong>${inis.length}</strong>
+    </button>`;
+  }).join('');
+  $('#axes').querySelectorAll('[data-eixo]').forEach(b => b.onclick = () => {
+    F.eixo = F.eixo === b.dataset.eixo ? '' : b.dataset.eixo;
+    $('#fEixo').value = F.eixo; renderAxes(); renderResults();
+    if (F.eixo) document.getElementById('catalogo').scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+}
+
+/* =========================================================
+   CATÁLOGO – FILTROS E CARTÕES
+   ========================================================= */
+const F = { q:'', eixo:'', mun:'', tipo:'', status:'' };
+function renderFilters(){
+  $('#fEixo').innerHTML = `<option value="">Todos os eixos</option>` + EIXOS.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join('');
+  $('#fMun').innerHTML = `<option value="">Todos os municípios</option>` + DB.municipios.map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('');
+  const tipos = [...new Set(DB.iniciativas.map(i => i.tipo).filter(Boolean))].sort();
+  $('#fTipo').innerHTML = `<option value="">Todos os tipos</option>` + tipos.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('') + `<option value="__none">Tipo a classificar</option>`;
+  $('#fStatus').innerHTML = `<option value="">Todos os status</option>` + Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + `<option value="__none">Status a informar</option>`;
+  $('#fQ').oninput = e => { F.q = e.target.value; renderResults(); };
+  $('#fEixo').onchange = e => { F.eixo = e.target.value; renderAxes(); renderResults(); };
+  $('#fMun').onchange = e => { F.mun = e.target.value; renderResults(); };
+  $('#fTipo').onchange = e => { F.tipo = e.target.value; renderResults(); };
+  $('#fStatus').onchange = e => { F.status = e.target.value; renderResults(); };
+  $('#fClear').onclick = () => {
+    Object.keys(F).forEach(k => F[k] = '');
+    ['#fQ','#fEixo','#fMun','#fTipo','#fStatus'].forEach(s => $(s).value = '');
+    renderAxes(); renderResults();
+  };
+}
+const matchNone = (val, f) => !f || (f === '__none' ? !val : val === f);
+function filtered(){
+  const q = norm(F.q);
+  return DB.iniciativas.filter(i =>
+    (!q || norm(i.nome).includes(q)) &&
+    (!F.eixo || i.eixo === F.eixo) &&
+    (!F.mun || Q.atuDe(i.id).some(a => a.municipioId === F.mun)) &&
+    matchNone(i.tipo, F.tipo) && matchNone(i.status, F.status)
+  );
+}
+function renderResults(){
+  const list = filtered();
+  $('#count').textContent = `${list.length} de ${DB.iniciativas.length} iniciativas`;
+  if (!list.length){ $('#results').innerHTML = `<div class="note">Nenhuma iniciativa encontrada com esses filtros.</div>`; return; }
+  $('#results').innerHTML = `<div class="grid">${list.map(cardHtml).join('')}</div>`;
+  $('#results').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openIni(el.dataset.open));
+}
+function cardHtml(i){
+  const e = Q.eixo(i.eixo), muns = Q.munsDe(i.id), np = Q.nProj(i.id);
+  return `<button class="card" data-open="${i.id}" style="--c:${e.cor}">
+    <div class="top"><span class="pill axis-p" style="--c:${e.cor}">${esc(e.nome)}</span>
+      ${i.status ? `<span class="pill ok">${esc(STATUS[i.status] || i.status)}</span>` : ''}</div>
+    <h3>${esc(i.nome)}</h3>
+    <p>${i.resumo ? esc(i.resumo) : '<span class="empty">Descrição a cadastrar.</span>'}</p>
+    <div class="reach">${muns.map(m => `<i><b style="background:${m.cor}"></b>${esc(m.nome.replace('São Gonçalo do Amarante', 'S. Gonçalo'))}</i>`).join('')}</div>
+    <div class="foot">
+      <div><strong>${muns.length}</strong><small>município${muns.length === 1 ? '' : 's'}</small></div>
+      <div><strong>${np || '—'}</strong><small>projetos</small></div>
+      <div><small>${i.tipo ? esc(i.tipo) : 'tipo a classificar'}</small></div>
+      <span class="go">→</span>
+    </div>
+  </button>`;
+}
+
+/* =========================================================
+   CALENDÁRIO
+   ========================================================= */
+function renderCalendar(){
+  $('#calYear').textContent = CONFIG.ANO_CALENDARIO;
+  const nowM = new Date().getFullYear() === CONFIG.ANO_CALENDARIO ? new Date().getMonth() + 1 : 0;
+  let body = '';
+  EIXOS.forEach(e => {
+    const inis = Q.iniDoEixo(e.id);
+    if (!inis.length) return;
+    body += `<tr class="grp"><td colspan="13">${esc(e.nome)}</td></tr>`;
+    inis.forEach(i => {
+      const ms = new Set(i.meses || []);
+      body += `<tr><td class="n" data-open="${i.id}">${esc(i.nome.split(' (')[0])}${ms.size ? '' : '<small>meses a informar</small>'}</td>${
+        MESES.map((_, k) => `<td class="${k + 1 === nowM ? 'now' : ''}">${ms.has(k + 1) ? `<div class="slot" style="--c:${e.cor}"></div>` : ''}</td>`).join('')}</tr>`;
+    });
+  });
+  $('#cal').innerHTML = `<thead><tr><th>Iniciativa</th>${MESES.map((m, k) => `<th${k + 1 === nowM ? ' style="color:var(--orange)"' : ''}>${m}</th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
+  $('#cal').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openIni(el.dataset.open));
+  const semMeses = DB.iniciativas.filter(i => !(i.meses || []).length).length;
+  const note = $('#calNote');
+  note.hidden = !semMeses;
+  note.className = 'note warn';
+  note.textContent = `${semMeses} de ${DB.iniciativas.length} iniciativas ainda não têm os meses de realização cadastrados (campo "meses").`;
+}
+
+/* =========================================================
+   FICHA DA INICIATIVA
+   ========================================================= */
+let iniMap = null;
+function destroyMap(){ if (iniMap){ iniMap.remove(); iniMap = null; } }
+
+function renderProfile(i){
+  const e = Q.eixo(i.eixo), atu = Q.atuDe(i.id), muns = Q.munsDe(i.id), projs = Q.projDe(i.id), np = Q.nProj(i.id);
+  const doEixo = Q.iniDoEixo(i.eixo), idx = DB.iniciativas.indexOf(i);
+  const prev = DB.iniciativas[(idx - 1 + DB.iniciativas.length) % DB.iniciativas.length];
+  const next = DB.iniciativas[(idx + 1) % DB.iniciativas.length];
+  const txt = v => v ? esc(v) : '<span class="empty">a cadastrar</span>';
+
+  /* Projetos: detalhados ou espaços reservados pelo nº informado no slide */
+  let projHtml;
+  if (projs.length){
+    projHtml = `<div class="proj">${projs.map(p => { const m = Q.mun(p.municipioId); return `
+      <div class="pj" style="--c:${m ? m.cor : e.cor}"><span class="sw"></span>
+        <div><b>${esc(p.nome)}</b><small>${[p.executor, m && m.nome, p.periodo].filter(Boolean).map(esc).join(' · ')}</small>${p.descricao ? `<p>${esc(p.descricao)}</p>` : ''}</div>
+        ${p.status ? `<span class="st ${esc(p.status)}">${esc(STATUS[p.status] || p.status)}</span>` : ''}
+      </div>`; }).join('')}</div>`;
+  } else if (atu.some(a => a.qtd)){
+    projHtml = `<div class="slots">${atu.filter(a => a.qtd).map(a => { const m = Q.mun(a.municipioId); return `
+      <div class="slot-row"><b><i style="background:${m.cor}"></i>${esc(m.nome)}</b><span>${a.qtd} projeto${a.qtd > 1 ? 's' : ''} · detalhes a cadastrar</span></div>`; }).join('')}</div>
+      <p class="lead empty" style="font-size:13px">Quantidades informadas no slide. Cadastre cada projeto com instituição executora, local, período e status.</p>`;
+  } else {
+    projHtml = `<p class="lead empty">Nenhum projeto cadastrado para esta iniciativa.</p>`;
+  }
+
+  /* Resultados públicos */
+  const pub = Q.publicos(i);
+  const resHtml = pub.length
+    ? `<div class="res">${pub.map(x => `<div><strong>${fmt(x.valor)}${x.unidade ? ` <small style="display:inline;font-size:14px;color:var(--muted)">${esc(x.unidade)}</small>` : ''}</strong><span>${esc(x.rotulo)}</span><small>${[x.periodo, x.fonte].filter(Boolean).map(esc).join(' · ') || 'período e fonte a informar'}</small></div>`).join('')}</div>`
+    : `<p class="lead empty">Indicadores a cadastrar: participantes, beneficiários e ações realizadas, sempre com período e fonte.</p>`;
+
+  const odsHtml = (i.ods || []).length
+    ? `<div class="ods">${i.ods.map(n => `<span style="background:${ODS_CORES[n - 1] || '#555'}">${n}<small>ODS</small></span>`).join('')}</div>`
+    : `<p class="lead empty">ODS a validar com a equipe.</p>`;
+
+  const ed = [...(i.edicoes || [])].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  const edHtml = ed.length
+    ? `<div class="timeline" style="--c:${e.cor}">${ed.map(t => `<div class="tl"><time>${esc(fmtDate(t.data))}</time><b>${esc(t.titulo)}</b>${t.descricao ? `<p>${esc(t.descricao)}</p>` : ''}</div>`).join('')}</div>`
+    : `<p class="lead empty">Nenhuma edição registrada ainda.</p>`;
+
+  const galHtml = (i.fotos || []).length
+    ? `<div class="gal">${i.fotos.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img alt="${esc(f.legenda || i.nome)}" loading="lazy" src="${esc(f.url)}"></a>`).join('')}</div>`
+    : `<div class="gal-empty"><div>＋</div><div>＋</div><div>＋</div></div>`;
+
+  const comsAtendidas = [...new Set(projs.flatMap(p => p.comunidadeIds || []))];
+
+  $('#profileView').innerHTML = `
+  <section class="band p-hero fade" style="--c:${e.cor}">
+    <button class="back" id="btnBack">← Todas as iniciativas</button>
+    <div class="p-row">
+      <div>
+        <div class="p-tags"><span class="pill axis-p" style="--c:${e.cor}">${e.ico} ${esc(e.nome)}</span>
+          <span class="pill">${i.tipo ? esc(i.tipo) : 'tipo a classificar'}</span>
+          <span class="pill">${i.status ? esc(STATUS[i.status] || i.status) : 'status a informar'}</span></div>
+        <h1>${esc(i.nome)}</h1>
+        <p class="lead">${i.resumo ? esc(i.resumo) : '<span style="opacity:.6;font-style:italic">Descrição da iniciativa a cadastrar pela equipe.</span>'}</p>
+      </div>
+      <div class="p-kpis">
+        <div class="hk"><strong>${muns.length}</strong><span>municípios</span></div>
+        <div class="hk"><strong>${np || '—'}</strong><span>projetos</span></div>
+        <div class="hk"><strong>${comsAtendidas.length || '—'}</strong><span>comunidades atendidas</span></div>
+        <div class="hk"><strong>${pub.length || '—'}</strong><span>indicadores publicados</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="p-body fade">
+    <div class="main">
+      <div class="blk"><h3>Sobre a iniciativa</h3>
+        <div class="kv">
+          <div><b>Objetivo</b><p>${txt(i.objetivo)}</p></div>
+          <div><b>Público</b><p>${txt(i.publico)}</p></div>
+          <div><b>Parceiros</b><p>${txt(i.parceiros)}</p></div>
+          <div><b>Eixo</b><p>${esc(e.nome)}</p></div>
+        </div>
+      </div>
+      <div class="blk"><h3>Projetos <small>${np || 0} no total</small></h3>${projHtml}</div>
+      <div class="blk"><h3>Resultados</h3>${resHtml}</div>
+      <div class="blk"><h3>Objetivos de Desenvolvimento Sustentável</h3>${odsHtml}</div>
+      <div class="blk"><h3>Edições e marcos <small>${ed.length} registro${ed.length === 1 ? '' : 's'}</small></h3>${edHtml}</div>
+      <div class="blk"><h3>Galeria <small>${(i.fotos || []).length} foto${(i.fotos || []).length === 1 ? '' : 's'}</small></h3>${galHtml}</div>
+    </div>
+
+    <aside class="side">
+      <div class="blk"><h3>Onde acontece</h3>
+        <div class="map-box"><div id="iniMap"></div></div>
+        <div class="mun-list">${muns.map(m => { const a = atu.find(x => x.municipioId === m.id); return `
+          <a href="${CONFIG.PAGE_TERRITORIOS}?id=${encodeURIComponent(m.id)}"><i style="background:${m.cor}"></i><span>${esc(m.nome)}</span><small>${a && a.qtd ? a.qtd + ' proj.' : ''} ↗</small></a>`; }).join('')}</div>
+        ${comsAtendidas.length ? `<div class="mun-list">${comsAtendidas.map(cid => { const c = Q.com(cid); return `<a href="${CONFIG.PAGE_COMUNIDADES}?id=${encodeURIComponent(cid)}"><span>${esc(c ? c.nome : cid)}</span><small>↗</small></a>`; }).join('')}</div>`
+          : `<p class="lead empty" style="font-size:12.5px">Comunidades atendidas aparecerão quando os projetos forem cadastrados.</p>`}
+      </div>
+      <div class="blk"><h3>Mesmo eixo</h3>
+        <div class="related" style="--c:${e.cor}">${doEixo.filter(x => x.id !== i.id).map(x => `<button data-open="${x.id}"><i></i><span>${esc(x.nome)}</span>→</button>`).join('') || '<p class="lead empty">Nenhuma outra iniciativa neste eixo.</p>'}</div>
+      </div>
+      <div class="blk"><h3>Ações</h3>
+        <div class="actions"><button id="btnLink">Copiar link da iniciativa <span>⧉</span></button></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="pn">
+    <button data-open="${prev.id}"><small>← Anterior</small><b>${esc(prev.nome.split(' (')[0])}</b></button>
+    <button data-open="${next.id}"><small>Próxima →</small><b>${esc(next.nome.split(' (')[0])}</b></button>
+  </div>`;
+
+  $('#btnBack').onclick = openCatalog;
+  $('#btnLink').onclick = () => copy(location.href, 'Link da iniciativa copiado');
+  $('#profileView').querySelectorAll('[data-open]').forEach(b => b.onclick = () => openIni(b.dataset.open));
+  buildMap(i);
+}
+
+async function buildMap(i){
+  destroyMap();
+  iniMap = L.map('iniMap', { zoomControl:false, scrollWheelZoom:false, attributionControl:true }).setView([-3.66, -38.80], 8);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19, attribution:'© OpenStreetMap · © CARTO' }).addTo(iniMap);
+  const ref = iniMap, presentes = new Set(Q.atuDe(i.id).map(a => a.municipioId));
+  const res = await Promise.allSettled(DB.municipios.map(async m => {
+    const r = await fetch(CONFIG.IBGE_MALHA(m.ibge)); if (!r.ok) throw new Error(m.nome); return { m, geo: await r.json() };
+  }));
+  if (ref !== iniMap) return;
+  let bounds = null;
+  res.forEach(r => {
+    if (r.status !== 'fulfilled') return;
+    const { m, geo } = r.value, on = presentes.has(m.id);
+    const layer = L.geoJSON(geo, { style:{ color:'#fff', weight: on ? 2 : 1, fillColor: on ? m.cor : '#9aa4ae', fillOpacity: on ? .55 : .12 } }).addTo(iniMap);
+    if (on){
+      layer.bindTooltip(m.nome.replace('São Gonçalo do Amarante', 'S. Gonçalo'), { permanent:true, direction:'center', className:'map-label' });
+      layer.on('click', () => { location.href = `${CONFIG.PAGE_TERRITORIOS}?id=${encodeURIComponent(m.id)}`; });
+      bounds = bounds ? bounds.extend(layer.getBounds()) : L.latLngBounds(layer.getBounds().getSouthWest(), layer.getBounds().getNorthEast());
+    }
+  });
+  if (bounds) iniMap.fitBounds(bounds, { padding:[20, 20] });
+}
+
+/* =========================================================
+   INICIALIZAÇÃO
+   ========================================================= */
+(async function start(){
+  initHeader();
+  DB = await loadData();
+  renderHero(); renderFilters(); renderAxes(); renderResults(); renderCalendar();
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('eixo') && EIXOS.some(e => e.id === qs.get('eixo'))){ F.eixo = qs.get('eixo'); $('#fEixo').value = F.eixo; renderAxes(); renderResults(); }
+  route();
+})();
+</script>
+</body>
+</html>
