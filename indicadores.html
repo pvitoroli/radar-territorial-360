@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicadores | Radar Territorial 360°</title>
+<meta name="theme-color" content="#0f1620">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* =========================================================
+   1. TOKENS (idênticos à página inicial)
+   ========================================================= */
+:root{
+  --ink:#141a22; --ink-2:#4a5664; --muted:#8a95a1; --line:#e6e9ec;
+  --paper:#f7f7f5; --night:#0f1620; --orange:#f04a24; --amber:#f39a26;
+  --grad:linear-gradient(110deg,#f39a26 0%,#f04a24 30%,#c42a6e 65%,#6b2d97 100%);
+  --radius:18px; --shadow:0 24px 60px rgba(15,22,32,.14); --pad:clamp(20px,5vw,88px);
+  font-family:'DM Sans',system-ui,sans-serif; color:var(--ink);
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none} button,input,select{font:inherit;color:inherit} button{cursor:pointer}
+:focus-visible{outline:3px solid #ff9b7d;outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-family:Manrope,sans-serif;margin:0}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--orange)}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.empty{color:#a7b0b9;font-style:italic}
+
+/* =========================================================
+   2. CABEÇALHO
+   ========================================================= */
+.header{position:fixed;inset:0 0 auto 0;z-index:1000;height:74px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);transition:background .35s,box-shadow .35s,color .35s;color:#fff}
+.header.solid{background:rgba(255,255,255,.92);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--line);color:var(--ink)}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:34px;height:34px}
+.brand-name{font-family:Manrope;font-weight:800;font-size:16px;letter-spacing:-.02em;line-height:1}
+.brand-name small{display:block;font:600 9px 'DM Sans';letter-spacing:.24em;opacity:.65;margin-top:5px}
+.nav{display:flex;gap:clamp(14px,2.2vw,36px);align-items:center}
+.nav a{font-size:13px;font-weight:500;opacity:.78;position:relative;padding:6px 0;transition:opacity .2s}
+.nav a:hover,.nav a.active{opacity:1}
+.nav a.active::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;border-radius:2px;background:var(--orange)}
+.header-actions{display:flex;gap:10px;align-items:center}
+.btn-ghost{border:1px solid rgba(255,255,255,.4);background:transparent;border-radius:40px;padding:9px 16px;font-size:12px;font-weight:700}
+.header.solid .btn-ghost{border-color:var(--line)}
+.burger{display:none;background:none;border:0;font-size:22px}
+
+/* =========================================================
+   3. CAPA (mesmo tratamento da página inicial)
+   ========================================================= */
+.cover{position:relative;min-height:92vh;background:radial-gradient(1200px 700px at 78% 40%,#2a1a33 0%,var(--night) 60%);color:#fff;overflow:hidden;display:flex;align-items:center;padding:120px var(--pad) 80px}
+.cover::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(circle at 70% 45%,#000 0%,transparent 70%)}
+.cover-inner{position:relative;z-index:2;display:grid;grid-template-columns:1.05fr 1fr;gap:50px;align-items:center;width:100%}
+.cover h1{font-size:clamp(44px,6vw,98px);line-height:.98;letter-spacing:-.045em;font-weight:800;margin:22px 0 26px}
+.cover p.lead{font-size:clamp(15px,1.3vw,18px);line-height:1.7;color:#c3ccd6;max-width:520px;margin:0}
+.focus{display:flex;gap:8px;flex-wrap:wrap;margin-top:34px}
+.focus button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.04);color:#dfe5eb;border-radius:40px;padding:10px 16px;font-size:13px;font-weight:600;display:inline-flex;gap:9px;align-items:center;transition:.2s}
+.focus button i{width:9px;height:9px;border-radius:50%}
+.focus button:hover{background:rgba(255,255,255,.1)}
+.focus button.on{background:#fff;color:var(--ink);border-color:#fff}
+.cover-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.ck{border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:24px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01));position:relative;overflow:hidden}
+.ck::after{content:"";position:absolute;right:-50px;bottom:-50px;width:140px;height:140px;border-radius:50%;background:var(--grad);opacity:.18;filter:blur(24px)}
+.ck strong{display:block;font:800 clamp(38px,3.6vw,56px) Manrope;letter-spacing:-.045em;line-height:1}
+.ck span{display:block;font-size:12.5px;color:#a9b5c1;margin-top:10px;line-height:1.5}
+.ck small{display:block;font-size:10.5px;color:#73808d;margin-top:8px;letter-spacing:.04em}
+.scroll-hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:2;font-size:10px;letter-spacing:.3em;color:#8b97a4;display:flex;flex-direction:column;align-items:center;gap:10px}
+.scroll-hint i{width:1px;height:42px;background:linear-gradient(#fff,transparent);animation:drop 2s infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* =========================================================
+   4. SEÇÕES E PAINÉIS
+   ========================================================= */
+.section{padding:110px var(--pad)}
+.section.tight{padding-top:0}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:44px;flex-wrap:wrap}
+.section-head h2{font-size:clamp(32px,3.6vw,56px);letter-spacing:-.04em;line-height:1.02;margin-top:14px;max-width:720px}
+.section-head p{max-width:430px;color:var(--ink-2);line-height:1.7;font-size:14px;margin:0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px;min-width:0}
+.panel h3{font-size:18px;letter-spacing:-.02em}
+.panel .sub{font-size:12px;color:var(--muted);margin:6px 0 24px;line-height:1.5}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+
+/* insights */
+.insights{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.ins{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px;position:relative;overflow:hidden}
+.ins::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--orange))}
+.ins .tag{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--c,var(--orange))}
+.ins b{display:block;font:800 19px Manrope;letter-spacing:-.02em;margin:12px 0 8px;line-height:1.25}
+.ins p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.65}
+
+/* barras */
+.bars{display:grid;gap:16px}
+.bar-row{display:grid;grid-template-columns:160px 1fr 70px;gap:12px;align-items:center;font-size:13px}
+.bar-row.click{cursor:pointer}
+.bar-row.dim{opacity:.35}
+.bar-track{height:12px;background:#f1f2f3;border-radius:12px;overflow:hidden}
+.bar-fill{height:100%;border-radius:12px;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.bar-row b{text-align:right;font-family:Manrope}
+.bar-row b small{display:block;font:500 10px 'DM Sans';color:var(--muted)}
+.seg{display:inline-flex;background:#f3f4f5;border-radius:30px;padding:4px;margin-bottom:22px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:30px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--ink-2)}
+.seg button.on{background:var(--night);color:#fff}
+
+/* donut */
+.donut-wrap{display:grid;grid-template-columns:220px 1fr;gap:26px;align-items:center}
+.donut{position:relative;width:220px;height:220px}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:26;transition:stroke-dasharray 1s ease,stroke-dashoffset 1s ease}
+.donut .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.donut .center strong{display:block;font:800 44px Manrope;letter-spacing:-.04em;line-height:1}
+.donut .center span{font-size:11px;color:var(--muted)}
+.legend{display:grid;gap:10px}
+.legend div{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;font-size:13px}
+.legend i{width:12px;height:12px;border-radius:4px}
+.legend b{font-family:Manrope}
+.legend small{color:var(--muted);font-weight:500}
+
+/* mapa coroplético */
+.choro{position:relative;height:520px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#dfe6e8}
+#choroMap{position:absolute;inset:0}
+.leaflet-container{font-family:'DM Sans',sans-serif}
+.choro-legend{position:absolute;z-index:500;left:18px;bottom:18px;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-radius:14px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.08);font-size:11.5px;min-width:220px}
+.choro-legend b{display:block;font-size:10px;letter-spacing:.16em;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.choro-legend .scale{height:10px;border-radius:10px;background:linear-gradient(90deg,#fde6dc,#f04a24,#6b2d97)}
+.choro-legend .ends{display:flex;justify-content:space-between;margin-top:6px;color:var(--ink-2)}
+.choro-status{position:absolute;z-index:500;right:18px;top:18px;background:rgba(255,255,255,.95);border-radius:30px;padding:8px 14px;font-size:11px;color:var(--ink-2);box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.map-label{background:transparent;border:0;box-shadow:none;color:#fff;font:800 12.5px Manrope;text-shadow:0 1px 8px rgba(0,0,0,.65);text-align:center}
+.map-label::before{display:none}
+
+/* heatmap */
+.heat-wrap{overflow:auto}
+.heat{width:100%;border-collapse:separate;border-spacing:6px;min-width:620px;font-size:12.5px}
+.heat th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:4px;text-align:center}
+.heat th:first-child{text-align:left}
+.heat td{height:58px;border-radius:12px;text-align:center;font:800 18px Manrope;transition:transform .2s}
+.heat td:hover{transform:scale(1.04)}
+.heat td small{display:block;font:500 10px 'DM Sans';opacity:.85}
+.heat td.rowh{text-align:left;font:700 13px 'DM Sans';background:transparent!important;color:var(--ink)}
+.heat td.zero{background:#f4f5f6;color:#c3c9cf}
+
+/* ranking */
+.rank{display:grid;gap:10px}
+.rk{display:grid;grid-template-columns:34px 1fr auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;transition:background .2s}
+.rk:hover{background:#fbfaf9}
+.rk .pos{font:800 15px Manrope;color:var(--muted)}
+.rk b{display:block;font-size:14px}
+.rk small{font-size:11.5px;color:var(--muted)}
+.dots{display:flex;gap:4px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#eceef0}
+
+/* resultados */
+.res-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.res{background:#fff;border:1.5px dashed var(--line);border-radius:var(--radius);padding:24px}
+.res.filled{border-style:solid}
+.res .lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.res strong{display:block;font:800 40px Manrope;letter-spacing:-.04em;margin:14px 0 6px;line-height:1}
+.res span{font-size:12.5px;color:var(--ink-2);line-height:1.5;display:block}
+.res small{display:block;font-size:10.5px;color:var(--muted);margin-top:10px}
+.spark{display:flex;align-items:end;gap:4px;height:44px;margin-top:14px}
+.spark div{flex:1;background:var(--grad);border-radius:4px 4px 0 0;min-height:3px}
+
+/* qualidade */
+.quality{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.q{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.q b{display:block;font-size:13px;margin-bottom:4px}
+.q small{font-size:11.5px;color:var(--muted)}
+.ring{position:relative;width:96px;height:96px;margin:18px 0 6px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}
+.ring strong{position:absolute;inset:0;display:grid;place-items:center;font:800 22px Manrope}
+
+/* exportar */
+.export{display:flex;gap:10px;flex-wrap:wrap}
+.btn-dark{background:var(--night);color:#fff;border:0;border-radius:40px;padding:13px 20px;font-size:13px;font-weight:700;display:inline-flex;gap:10px;align-items:center}
+.btn-light{background:#fff;border:1px solid var(--line);border-radius:40px;padding:13px 20px;font-size:13px;font-weight:700}
+
+.note{font-size:12.5px;color:var(--muted);background:#f1f2f2;border-radius:12px;padding:12px 14px;line-height:1.6;margin-top:18px}
+.note.warn{background:#fff6ea;color:#8a5a17}
+
+/* explorar (igual ao index) */
+.explore{background:var(--night);color:#fff}
+.explore .section-head p{color:#a6b2bf}
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.link-card{position:relative;border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);padding:30px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,0));transition:transform .3s,border-color .3s;overflow:hidden}
+.link-card:hover{transform:translateY(-6px);border-color:rgba(240,74,36,.6)}
+.link-card::after{content:"";position:absolute;width:160px;height:160px;right:-50px;top:-50px;border-radius:50%;background:var(--grad);opacity:0;filter:blur(40px);transition:opacity .3s}
+.link-card:hover::after{opacity:.55}
+.link-card .num{font:800 12px Manrope;color:#6f7d8b;letter-spacing:.2em}
+.link-card h3{font-size:24px;letter-spacing:-.03em;margin:26px 0 8px}
+.link-card p{font-size:13px;color:#a6b2bf;line-height:1.6;margin:0}
+.link-card .go{position:absolute;right:26px;bottom:26px;font-size:20px}
+
+.footer{background:#0a1018;color:#8794a2;padding:34px var(--pad);display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;font-size:12px}
+.footer b{color:#fff}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;background:var(--night);color:#fff;padding:13px 20px;border-radius:40px;font-size:13px;z-index:2000;transition:.3s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* =========================================================
+   5. RESPONSIVO
+   ========================================================= */
+@media (max-width:1100px){
+  .cover-inner,.g2,.g3{grid-template-columns:1fr}
+  .insights{grid-template-columns:1fr 1fr}
+  .res-grid,.quality{grid-template-columns:repeat(2,1fr)}
+  .links{grid-template-columns:1fr 1fr}
+}
+@media (max-width:820px){
+  .nav{position:fixed;top:74px;left:0;right:0;background:#fff;color:var(--ink);flex-direction:column;align-items:flex-start;padding:20px var(--pad);gap:16px;box-shadow:0 20px 30px rgba(0,0,0,.08);display:none}
+  .nav.open{display:flex}.burger{display:block}.header-actions .btn-ghost{display:none}
+  .donut-wrap{grid-template-columns:1fr;justify-items:center}
+}
+@media (max-width:560px){
+  .insights,.res-grid,.quality,.links,.cover-kpis{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:100px 1fr 56px}
+  .choro{height:420px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<!-- ================= CABEÇALHO ================= -->
+<header class="header" id="header">
+  <a class="brand" href="index.html" aria-label="Radar Territorial 360° – início">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#f39a26"/><stop offset=".5" stop-color="#f04a24"/><stop offset="1" stop-color="#c42a6e"/></linearGradient></defs>
+      <circle cx="20" cy="20" r="18" fill="none" stroke="url(#g)" stroke-width="2.4"/>
+      <circle cx="20" cy="20" r="10" fill="none" stroke="url(#g)" stroke-width="2" opacity=".6"/>
+      <path d="M20 20 L35 11" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="20" cy="20" r="3" fill="#f04a24"/>
+    </svg>
+    <span class="brand-name">Radar 360°<small>ARCELORMITTAL PECÉM</small></span>
+  </a>
+  <nav class="nav" id="nav" aria-label="Navegação principal">
+    <a href="index.html">Início</a>
+    <a href="territorios.html">Territórios</a>
+    <a href="comunidades.html">Comunidades</a>
+    <a href="iniciativas.html">Iniciativas</a>
+    <a href="indicadores.html" class="active">Indicadores</a>
+    <a href="sobre.html">Sobre</a>
+  </nav>
+  <div class="header-actions">
+    <a class="btn-ghost" href="backstage.html">● Backstage</a>
+    <button class="burger" id="burger" aria-label="Abrir menu">☰</button>
+  </div>
+</header>
+
+<main>
+<!-- ================= CAPA ================= -->
+<section class="cover" id="capa">
+  <div class="cover-inner">
+    <div class="reveal">
+      <div class="eyebrow">Indicadores · Radar 360°</div>
+      <h1>Números que<br>contam <span class="grad-text">território.</span></h1>
+      <p class="lead">Presença, cobertura, intensidade e resultados da atuação institucional da ArcelorMittal Pecém, calculados a partir da base do Radar e de dados oficiais do IBGE.</p>
+      <div class="focus" id="focus" aria-label="Foco territorial"></div>
+    </div>
+    <div class="cover-kpis reveal" id="coverKpis"></div>
+  </div>
+  <a class="scroll-hint" href="#leituras">ROLE<i></i></a>
+</section>
+
+<!-- ================= LEITURAS ESTRATÉGICAS ================= -->
+<section class="section" id="leituras">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Leituras estratégicas</div><h2>O que os dados mostram agora.</h2></div>
+    <p>Leituras geradas automaticamente por regras a partir da base. Elas mudam sozinhas quando os dados são atualizados.</p>
+  </div>
+  <div class="insights reveal" id="insights"></div>
+</section>
+
+<!-- ================= PRESENÇA ================= -->
+<section class="section tight" id="presenca">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Presença</div><h2>Onde e com que intensidade estamos.</h2></div>
+    <p>Compare os municípios por número absoluto de iniciativas ou pela intensidade relativa à população.</p>
+  </div>
+  <div class="g3 reveal">
+    <div class="panel">
+      <h3>Presença por município</h3>
+      <div class="sub" id="barsSub"></div>
+      <div class="seg" id="barMetric">
+        <button data-m="ini" class="on">Iniciativas</button>
+        <button data-m="per100k">Por 100 mil hab.</button>
+        <button data-m="edital">Projetos de edital</button>
+        <button data-m="com">Comunidades</button>
+      </div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="panel">
+      <h3>Distribuição por eixo</h3>
+      <div class="sub" id="donutSub">Iniciativas presentes, por eixo de atuação</div>
+      <div class="donut-wrap">
+        <div class="donut"><svg viewBox="0 0 220 220" id="donutSvg"></svg><div class="center"><div><strong id="donutTotal">–</strong><span>iniciativas</span></div></div></div>
+        <div class="legend" id="donutLegend"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MAPA DE INTENSIDADE ================= -->
+<section class="section tight" id="mapa">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Mapa de intensidade</div><h2>A atuação vista do alto.</h2></div>
+    <p>Quanto mais intensa a cor, maior o valor do indicador no município. Clique em um município para abri-lo em Territórios.</p>
+  </div>
+  <div class="seg reveal" id="mapMetric">
+    <button data-m="ini" class="on">Iniciativas</button>
+    <button data-m="per100k">Por 100 mil hab.</button>
+    <button data-m="edital">Projetos de edital</button>
+  </div>
+  <div class="choro reveal">
+    <div id="choroMap"></div>
+    <div class="choro-status" id="choroStatus">Carregando limites IBGE…</div>
+    <div class="choro-legend"><b id="choroTitle">Iniciativas</b><div class="scale"></div><div class="ends"><span id="choroMin">–</span><span id="choroMax">–</span></div></div>
+  </div>
+</section>
+
+<!-- ================= COBERTURA ================= -->
+<section class="section tight" id="cobertura">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Cobertura</div><h2>Eixos × territórios.</h2></div>
+    <p>Cada célula mostra quantas iniciativas de um eixo estão presentes em cada município. Células vazias indicam lacunas de atuação.</p>
+  </div>
+  <div class="g2 reveal">
+    <div class="panel">
+      <h3>Mapa de calor</h3>
+      <div class="sub">Iniciativas por eixo e município</div>
+      <div class="heat-wrap"><table class="heat" id="heat"></table></div>
+    </div>
+    <div class="panel">
+      <h3>Alcance das iniciativas</h3>
+      <div class="sub">Em quantos dos municípios cada iniciativa está presente</div>
+      <div class="rank" id="rank"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULTADOS ================= -->
+<section class="section tight" id="resultados">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Resultados</div><h2>O que a atuação gera.</h2></div>
+    <p>Indicadores de resultado, sempre com período e fonte. Valores marcados como restritos (por exemplo, investimento) não aparecem nesta página.</p>
+  </div>
+  <div class="res-grid reveal" id="results"></div>
+  <div class="note warn reveal" id="resNote" hidden></div>
+</section>
+
+<!-- ================= QUALIDADE DA BASE ================= -->
+<section class="section tight" id="qualidade">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Qualidade da base</div><h2>Quanto da informação já está completa.</h2></div>
+    <div class="export">
+      <button class="btn-dark" id="btnCsv">↓ Exportar presença (CSV)</button>
+      <button class="btn-light" id="btnLink">Copiar link desta visão</button>
+    </div>
+  </div>
+  <div class="quality reveal" id="quality"></div>
+</section>
+
+<!-- ================= EXPLORAR ================= -->
+<section class="section explore">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Aprofundar</div><h2>Por trás de cada número.</h2></div>
+    <p>Os indicadores são calculados a partir das mesmas bases das demais páginas.</p>
+  </div>
+  <div class="links reveal">
+    <a class="link-card" href="territorios.html"><div><span class="num">01</span><h3>Territórios</h3><p>Municípios e comunidades no mapa, com ficha completa.</p></div><span class="go">↗</span></a>
+    <a class="link-card" href="comunidades.html"><div><span class="num">02</span><h3>Comunidades</h3><p>Perfil, linha do tempo e matriz de presença por comunidade.</p></div><span class="go">↗</span></a>
+    <a class="link-card" href="iniciativas.html"><div><span class="num">03</span><h3>Iniciativas</h3><p>Programas, projetos, eixos e calendário anual.</p></div><span class="go">↗</span></a>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <span><b>Radar Territorial 360°</b> · ArcelorMittal Pecém · Gerência de Comunicação &amp; Relações Institucionais</span>
+  <span id="sourceInfo">Fonte: base local</span>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   CONFIGURAÇÃO
+   ========================================================= */
+const CONFIG = {
+  DATA_API_URL: '', // URL do Apps Script (futuro). Vazio = base local abaixo.
+  IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=intermediaria`,
+  IBGE_POP: codes => `https://servicodados.ibge.gov.br/api/v3/agregados/4709/periodos/2022/variaveis/93?localidades=N6[${codes.join(',')}]`,
+  PAGE_TERRITORIOS: 'territorios.html'
+};
+
+/* =========================================================
+   BASE LOCAL
+   ---------------------------------------------------------
+   INDICADORES DE RESULTADO (preencher quando houver):
+     { id, rotulo:'Participantes', valor:1200, unidade:'pessoas',
+       iniciativaId:'voluntariado', municipioId:'caucaia' (opcional),
+       periodo:'2026', fonte:'Relatório do programa', restrito:false }
+   - restrito:true  = nunca aparece nesta página (ex.: investimento).
+   - Use o mesmo "rotulo" em períodos diferentes para gerar a série histórica.
+   LGPD: apenas números agregados, nunca dados pessoais.
+   ========================================================= */
+const EIXOS = [
+  { id:'empreendedorismo', nome:'Empreendedorismo e renda', cor:'#f39a26' },
+  { id:'educacao',         nome:'Educação e inovação',     cor:'#3a7bd5' },
+  { id:'meio-ambiente',    nome:'Meio ambiente',           cor:'#2bb673' },
+  { id:'relacionamento',   nome:'Relacionamento comunitário', cor:'#c42a6e' },
+  { id:'investimento',     nome:'Investimento social',     cor:'#6b2d97' }
+];
+
+const LOCAL_DATA = {
+  meta: { fonte: 'Slide Radar Comunidade – Gerência de COM & RI 2026', totalComunidades4Municipios: 40 },
+  municipios: [
+    { id:'sao-goncalo', ibge:'2312403', nome:'São Gonçalo do Amarante', cor:'#f04a24' },
+    { id:'caucaia', ibge:'2303709', nome:'Caucaia', cor:'#c42a6e' },
+    { id:'fortaleza', ibge:'2304400', nome:'Fortaleza', cor:'#6b2d97' },
+    { id:'paracuru', ibge:'2310209', nome:'Paracuru', cor:'#f39a26' }
+  ],
+  comunidades: [
+    ...['Acende Candeia','Bolso','Lagoa das Cobras','Parada','Parada / Reassentamento Nova Vida','Paul / Caraúbas','Pecém','Sede','Siupé','Taíba','Varjota'].map(n => ({ nome:n, municipioId:'sao-goncalo' })),
+    ...['Angicos','Caraúbas','Catuana','Cauhipe (BR 222)','Cumbuco','Matões','Planalto Cauípe','Primavera','São José','Tabuleiro Grande'].map(n => ({ nome:n, municipioId:'caucaia' }))
+  ].map(c => ({ precisao:'aproximada', resumo:'', fotos:[], vinculos:[], timeline:[], analise:{}, ...c })),
+  iniciativas: [
+    { id:'semana-mei', nome:'Semana do MEI', eixo:'empreendedorismo' },
+    { id:'territorio-empreendedor', nome:'Território Empreendedor', eixo:'empreendedorismo' },
+    { id:'trilha-impacto', nome:'Trilha de Negócios de Impacto', eixo:'empreendedorismo' },
+    { id:'elas-mandam-bem', nome:'Elas Mandam Bem', eixo:'empreendedorismo' },
+    { id:'fabrica-robos', nome:'Fábrica de Robôs', eixo:'educacao' },
+    { id:'trilha-inovacao', nome:'Trilha da Inovação', eixo:'educacao' },
+    { id:'acoes-socioambientais', nome:'Ações Socioambientais', eixo:'meio-ambiente' },
+    { id:'economia-circular', nome:'Economia Circular', eixo:'meio-ambiente' },
+    { id:'dialogo-social', nome:'Diálogo Social', eixo:'relacionamento' },
+    { id:'am-comunidade', nome:'ArcelorMittal na Comunidade', eixo:'relacionamento' },
+    { id:'voluntariado', nome:'Programa Voluntariado', eixo:'relacionamento' },
+    { id:'edital', nome:'Projetos Edital ArcelorMittal Investe', eixo:'investimento' },
+    { id:'incentivados', nome:'Projetos Incentivados', eixo:'investimento' },
+    { id:'doacoes', nome:'Doações', eixo:'investimento' },
+    { id:'patrocinios', nome:'Patrocínios (All Might Bodyboarding e Academia Cearense de Letras)', eixo:'investimento' }
+  ],
+  atuacoes: [
+    ...['acoes-socioambientais','am-comunidade','dialogo-social','doacoes','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao'].map(i => ({ municipioId:'sao-goncalo', iniciativaId:i })),
+    { municipioId:'sao-goncalo', iniciativaId:'edital', qtd:7 },
+    ...['acoes-socioambientais','dialogo-social','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao'].map(i => ({ municipioId:'caucaia', iniciativaId:i })),
+    { municipioId:'caucaia', iniciativaId:'edital', qtd:2 },
+    ...['economia-circular','elas-mandam-bem','patrocinios','trilha-impacto'].map(i => ({ municipioId:'fortaleza', iniciativaId:i })),
+    { municipioId:'fortaleza', iniciativaId:'edital', qtd:2 },
+    ...['voluntariado','semana-mei','trilha-inovacao'].map(i => ({ municipioId:'paracuru', iniciativaId:i })),
+    { municipioId:'paracuru', iniciativaId:'edital', qtd:2 },
+    { municipioId:'paracuru', iniciativaId:'territorio-empreendedor', qtd:2 }
+  ],
+  indicadores: []
+};
+
+/* Indicadores de resultado esperados (aparecem como "a cadastrar" enquanto vazios) */
+const RESULTADOS_ESPERADOS = [
+  { rotulo:'Participantes', desc:'Pessoas que participaram das iniciativas' },
+  { rotulo:'Beneficiários', desc:'Pessoas beneficiadas direta ou indiretamente' },
+  { rotulo:'Ações realizadas', desc:'Atividades, encontros e eventos nos territórios' },
+  { rotulo:'Horas de voluntariado', desc:'Horas doadas por voluntários da empresa' }
+];
+
+/* =========================================================
+   UTILITÁRIOS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 0) => (n == null || isNaN(n) ? '—' : Number(n).toLocaleString('pt-BR', { maximumFractionDigits:d, minimumFractionDigits:d }));
+const fmtShort = n => n == null ? '—' : n >= 1e6 ? fmt(n / 1e6, 1) + ' mi' : n >= 1e3 ? fmt(n / 1e3) + ' mil' : fmt(n);
+const short = n => n.replace('São Gonçalo do Amarante', 'S. Gonçalo');
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2400); }
+async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar automaticamente'); } }
+function animateCount(el, to, dec = 0){
+  const dur = 1200, t0 = performance.now(), pad = !dec && to < 10 ? 2 : 0;
+  const step = t => { const p = Math.min((t - t0) / dur, 1), v = to * (1 - Math.pow(1 - p, 3));
+    el.textContent = dec ? fmt(v, dec) : String(Math.round(v)).padStart(pad, '0'); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* =========================================================
+   DADOS
+   ========================================================= */
+let DB, POP = {}, FOCO = '';
+async function loadData(){
+  let data = LOCAL_DATA;
+  if (CONFIG.DATA_API_URL){
+    try{
+      const r = await fetch(CONFIG.DATA_API_URL, { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      data = { ...LOCAL_DATA, ...(await r.json()) };
+      $('#sourceInfo').textContent = 'Fonte: Google Sheets (online) · População: IBGE, Censo 2022';
+    }catch(e){ console.warn('API indisponível, usando base local', e); $('#sourceInfo').textContent = 'Fonte: base local (API indisponível)'; }
+  } else $('#sourceInfo').textContent = 'Fonte: ' + LOCAL_DATA.meta.fonte + ' · População: IBGE, Censo 2022';
+  data.indicadores = data.indicadores || [];
+  return data;
+}
+async function loadPopulation(){
+  try{
+    const r = await fetch(CONFIG.IBGE_POP(DB.municipios.map(m => m.ibge)));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    j[0].resultados[0].series.forEach(s => { POP[s.localidade.id] = Number(s.serie['2022']); });
+  }catch(e){ console.warn('População IBGE indisponível', e); }
+}
+
+/* consultas e métricas */
+const Q = {
+  mun: id => DB.municipios.find(m => m.id === id),
+  ini: id => DB.iniciativas.find(i => i.id === id),
+  eixo: id => EIXOS.find(e => e.id === id),
+  muns: () => FOCO ? DB.municipios.filter(m => m.id === FOCO) : DB.municipios,
+  atu: () => FOCO ? DB.atuacoes.filter(a => a.municipioId === FOCO) : DB.atuacoes,
+  atuDe: munId => DB.atuacoes.filter(a => a.municipioId === munId),
+  comDe: munId => DB.comunidades.filter(c => c.municipioId === munId),
+  pop: m => POP[m.ibge] ?? null,
+  edital: munId => DB.atuacoes.filter(a => a.iniciativaId === 'edital' && (!munId || a.municipioId === munId)).reduce((s, a) => s + (a.qtd || 0), 0),
+  metric(m, key){
+    const n = Q.atuDe(m.id).length, p = Q.pop(m);
+    if (key === 'ini') return n;
+    if (key === 'per100k') return p ? n / p * 1e5 : null;
+    if (key === 'edital') return Q.edital(m.id);
+    if (key === 'com') return Q.comDe(m.id).length;
+    return 0;
+  },
+  reach: iniId => new Set(DB.atuacoes.filter(a => a.iniciativaId === iniId).map(a => a.municipioId)).size,
+  inisPresentes: () => [...new Set(Q.atu().map(a => a.iniciativaId))].map(Q.ini).filter(Boolean)
+};
+const METRICS = {
+  ini:     { nome:'Iniciativas', unidade:'iniciativas', dec:0 },
+  per100k: { nome:'Iniciativas por 100 mil hab.', unidade:'por 100 mil hab.', dec:2 },
+  edital:  { nome:'Projetos de edital', unidade:'projetos', dec:0 },
+  com:     { nome:'Comunidades', unidade:'comunidades', dec:0 }
+};
+
+/* =========================================================
+   CAPA: FOCO E KPIs
+   ========================================================= */
+function renderFocus(){
+  const items = [{ id:'', nome:'Todos os territórios', cor:'#fff' }, ...DB.municipios];
+  $('#focus').innerHTML = items.map(m => `<button data-id="${m.id}" class="${FOCO === m.id ? 'on' : ''}"><i style="background:${m.cor}"></i>${esc(m.nome)}</button>`).join('');
+  $('#focus').querySelectorAll('button').forEach(b => b.onclick = () => setFocus(b.dataset.id));
+}
+function setFocus(id){
+  FOCO = id;
+  const u = new URL(location.href);
+  if (id) u.searchParams.set('foco', id); else u.searchParams.delete('foco');
+  history.replaceState(null, '', u);
+  renderAll(true);
+}
+function renderCoverKpis(animate){
+  const muns = Q.muns(), inis = Q.inisPresentes();
+  const pop = muns.reduce((s, m) => s + (Q.pop(m) || 0), 0);
+  const coms = muns.reduce((s, m) => s + Q.comDe(m.id).length, 0);
+  const ed = FOCO ? Q.edital(FOCO) : Q.edital();
+  const cards = [
+    { v: FOCO ? 1 : muns.length, l: FOCO ? 'município em foco' : 'municípios de atuação', s: FOCO ? Q.mun(FOCO).nome : 'São Gonçalo · Caucaia · Fortaleza · Paracuru' },
+    { v: inis.length, l: 'iniciativas presentes', s: `de ${DB.iniciativas.length} no portfólio` },
+    { v: coms, l: 'comunidades mapeadas', s: coms ? 'base do Radar' : 'ainda não detalhadas na base' },
+    { v: ed, l: 'projetos do Edital Investe', s: pop ? `${fmtShort(pop)} habitantes no recorte · IBGE 2022` : 'população IBGE indisponível' }
+  ];
+  $('#coverKpis').innerHTML = cards.map((c, i) => `<div class="ck"><strong data-v="${c.v}" id="ck${i}">${animate ? '0' : String(c.v).padStart(c.v < 10 ? 2 : 0, '0')}</strong><span>${esc(c.l)}</span><small>${esc(c.s)}</small></div>`).join('');
+  if (animate) cards.forEach((c, i) => animateCount($('#ck' + i), c.v));
+}
+
+/* =========================================================
+   LEITURAS ESTRATÉGICAS (regras verificáveis)
+   ========================================================= */
+function renderInsights(){
+  const out = [], ms = DB.municipios;
+  const byIni = [...ms].sort((a, b) => Q.atuDe(b.id).length - Q.atuDe(a.id).length);
+  const top = byIni[0];
+  out.push({ c: top.cor, tag:'Concentração', t:`${top.nome} concentra a maior presença`,
+    p:`${Q.atuDe(top.id).length} iniciativas, ${fmt(Q.atuDe(top.id).length / DB.atuacoes.length * 100)}% de todas as presenças registradas nos quatro municípios.` });
+
+  const withPop = ms.filter(m => Q.pop(m));
+  if (withPop.length === ms.length){
+    const dens = [...ms].sort((a, b) => Q.metric(b, 'per100k') - Q.metric(a, 'per100k'));
+    const d0 = dens[0], dl = dens[dens.length - 1];
+    out.push({ c: d0.cor, tag:'Intensidade', t:`Maior intensidade relativa: ${d0.nome}`,
+      p:`${fmt(Q.metric(d0, 'per100k'), 2)} iniciativas por 100 mil habitantes, contra ${fmt(Q.metric(dl, 'per100k'), 2)} em ${dl.nome}. Considera a população do Censo 2022.` });
+  }
+
+  const reach = DB.iniciativas.map(i => ({ i, r: Q.reach(i.id) })).sort((a, b) => b.r - a.r);
+  const full = reach.filter(x => x.r === ms.length);
+  out.push(full.length
+    ? { c:'#2bb673', tag:'Capilaridade', t:`${full.length} iniciativa${full.length > 1 ? 's' : ''} em todos os municípios`, p: full.map(x => x.i.nome.split(' (')[0]).join(', ') + '.' }
+    : { c:'#2bb673', tag:'Capilaridade', t:'Nenhuma iniciativa está nos quatro municípios', p:`As de maior alcance chegam a ${reach[0].r} municípios: ${reach.filter(x => x.r === reach[0].r).map(x => x.i.nome.split(' (')[0]).join(', ')}.` });
+
+  const gaps = [];
+  ms.forEach(m => EIXOS.forEach(e => { if (!Q.atuDe(m.id).some(a => Q.ini(a.iniciativaId)?.eixo === e.id)) gaps.push(`${e.nome} em ${short(m.nome)}`); }));
+  out.push({ c:'#f39a26', tag:'Lacunas', t:`${gaps.length} combinação${gaps.length === 1 ? '' : 'ões'} eixo × município sem iniciativa`,
+    p: gaps.length ? gaps.slice(0, 4).join(' · ') + (gaps.length > 4 ? ` e mais ${gaps.length - 4}.` : '.') : 'Todos os eixos estão presentes em todos os municípios.' });
+
+  const semCom = ms.filter(m => !Q.comDe(m.id).length);
+  if (semCom.length) out.push({ c:'#6b2d97', tag:'Base de dados', t:`${semCom.map(m => m.nome).join(' e ')} sem comunidades detalhadas`,
+    p:`O slide informa ${DB.meta.totalComunidades4Municipios || '—'} comunidades nos quatro municípios, mas só ${DB.comunidades.length} estão nomeadas na base.` });
+
+  const semRes = DB.iniciativas.filter(i => !DB.indicadores.some(x => x.iniciativaId === i.id && !x.restrito)).length;
+  out.push({ c:'#c42a6e', tag:'Resultados', t: semRes === DB.iniciativas.length ? 'Nenhuma iniciativa tem resultados publicados' : `${semRes} iniciativas sem resultados publicados`,
+    p:'Sem indicadores de resultado, a página mede presença, não impacto. Cadastrar participantes e beneficiários é o próximo passo mais valioso.' });
+
+  $('#insights').innerHTML = out.slice(0, 6).map(x => `<div class="ins" style="--c:${x.c}"><span class="tag">${esc(x.tag)}</span><b>${esc(x.t)}</b><p>${esc(x.p)}</p></div>`).join('');
+}
+
+/* =========================================================
+   PRESENÇA: BARRAS E DONUT
+   ========================================================= */
+let barKey = 'ini';
+function renderBars(){
+  const def = METRICS[barKey];
+  const rows = DB.municipios.map(m => ({ m, v: Q.metric(m, barKey) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1));
+  const max = Math.max(...rows.map(r => r.v || 0), 0.0001);
+  $('#barsSub').textContent = barKey === 'per100k' ? 'Iniciativas ÷ população (IBGE 2022) × 100 mil. Clique para abrir em Territórios.' : `${def.nome}. Clique para abrir em Territórios.`;
+  $('#bars').innerHTML = rows.map(r => `
+    <div class="bar-row click ${FOCO && FOCO !== r.m.id ? 'dim' : ''}" data-id="${r.m.id}" role="link" tabindex="0">
+      <span>${esc(r.m.nome)}</span>
+      <div class="bar-track"><div class="bar-fill" data-w="${r.v == null ? 0 : r.v / max * 100}" style="background:${r.m.cor}"></div></div>
+      <b>${r.v == null ? '—' : fmt(r.v, def.dec)}<small>${esc(def.unidade)}</small></b>
+    </div>`).join('');
+  requestAnimationFrame(() => $('#bars').querySelectorAll('.bar-fill').forEach(b => b.style.width = b.dataset.w + '%'));
+  $('#bars').querySelectorAll('[data-id]').forEach(el => {
+    const go = () => location.href = `${CONFIG.PAGE_TERRITORIOS}?id=${encodeURIComponent(el.dataset.id)}`;
+    el.onclick = go; el.onkeydown = e => { if (e.key === 'Enter') go(); };
+  });
+}
+function renderDonut(){
+  const inis = Q.inisPresentes();
+  const counts = EIXOS.map(e => ({ e, n: inis.filter(i => i.eixo === e.id).length })).filter(x => x.n);
+  const total = counts.reduce((s, x) => s + x.n, 0);
+  const R = 84, C = 2 * Math.PI * R;
+  let off = 0;
+  $('#donutSvg').innerHTML = `<circle cx="110" cy="110" r="${R}" stroke="#f1f2f3"></circle>` + counts.map(x => {
+    const len = x.n / total * C, gap = counts.length > 1 ? 3 : 0;
+    const s = `<circle cx="110" cy="110" r="${R}" stroke="${x.e.cor}" stroke-dasharray="${Math.max(len - gap, 0)} ${C}" stroke-dashoffset="${-off}"></circle>`;
+    off += len; return s;
+  }).join('');
+  $('#donutTotal').textContent = total;
+  $('#donutSub').textContent = FOCO ? `Iniciativas presentes em ${Q.mun(FOCO).nome}, por eixo` : 'Iniciativas presentes, por eixo de atuação';
+  $('#donutLegend').innerHTML = EIXOS.map(e => { const x = counts.find(c => c.e.id === e.id), n = x ? x.n : 0; return `
+    <div><i style="background:${e.cor}"></i><span>${esc(e.nome)}</span><b>${n} <small>${total ? fmt(n / total * 100) + '%' : ''}</small></b></div>`; }).join('');
+}
+
+/* =========================================================
+   MAPA DE INTENSIDADE
+   ========================================================= */
+let map, layers = {}, mapKey = 'ini';
+const lerp = (a, b, t) => Math.round(a + (b - a) * t);
+function ramp(t){
+  const stops = [[253,230,220],[240,74,36],[107,45,151]];
+  const seg = t < .5 ? 0 : 1, lt = t < .5 ? t / .5 : (t - .5) / .5;
+  const [a, b] = [stops[seg], stops[seg + 1]];
+  return `rgb(${lerp(a[0], b[0], lt)},${lerp(a[1], b[1], lt)},${lerp(a[2], b[2], lt)})`;
+}
+function styleMap(){
+  const def = METRICS[mapKey];
+  const vals = DB.municipios.map(m => Q.metric(m, mapKey)).filter(v => v != null);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  $('#choroTitle').textContent = def.nome;
+  $('#choroMin').textContent = vals.length ? fmt(min, def.dec) : '—';
+  $('#choroMax').textContent = vals.length ? fmt(max, def.dec) : '—';
+  Object.entries(layers).forEach(([id, layer]) => {
+    const m = Q.mun(id), v = Q.metric(m, mapKey);
+    const t = v == null || max === min ? .5 : (v - min) / (max - min);
+    const dim = FOCO && FOCO !== id;
+    layer.setStyle({ color:'#fff', weight: FOCO === id ? 3.5 : 2, fillColor: v == null ? '#c9ced3' : ramp(t), fillOpacity: dim ? .15 : .82 });
+    layer.unbindTooltip().bindTooltip(`${short(m.nome)}<br>${v == null ? '—' : fmt(v, def.dec)}`, { permanent:true, direction:'center', className:'map-label' });
+  });
+}
+async function initMap(){
+  map = L.map('choroMap', { zoomControl:true, scrollWheelZoom:false, attributionControl:true }).setView([-3.66, -38.80], 9);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19, attribution:'© OpenStreetMap · © CARTO' }).addTo(map);
+  const res = await Promise.allSettled(DB.municipios.map(async m => {
+    const r = await fetch(CONFIG.IBGE_MALHA(m.ibge)); if (!r.ok) throw new Error(m.nome); return { m, geo: await r.json() };
+  }));
+  let ok = 0, bounds = null;
+  res.forEach(r => {
+    if (r.status !== 'fulfilled') return;
+    ok++;
+    const { m, geo } = r.value;
+    const layer = L.geoJSON(geo).addTo(map);
+    layer.on('click', () => location.href = `${CONFIG.PAGE_TERRITORIOS}?id=${encodeURIComponent(m.id)}`);
+    layers[m.id] = layer;
+    bounds = bounds ? bounds.extend(layer.getBounds()) : L.latLngBounds(layer.getBounds().getSouthWest(), layer.getBounds().getNorthEast());
+  });
+  $('#choroStatus').textContent = ok === DB.municipios.length ? 'Limites oficiais IBGE (4/4)' : `Limites IBGE: ${ok}/${DB.municipios.length}`;
+  if (bounds) map.fitBounds(bounds, { padding:[30, 30] });
+  styleMap();
+}
+
+/* =========================================================
+   COBERTURA: MAPA DE CALOR E ALCANCE
+   ========================================================= */
+function renderHeat(){
+  const ms = DB.municipios;
+  const cell = (m, e) => Q.atuDe(m.id).filter(a => Q.ini(a.iniciativaId)?.eixo === e.id).length;
+  const totals = EIXOS.map(e => DB.iniciativas.filter(i => i.eixo === e.id).length);
+  $('#heat').innerHTML = `<thead><tr><th>Eixo</th>${ms.map(m => `<th>${esc(short(m.nome))}</th>`).join('')}</tr></thead><tbody>${
+    EIXOS.map((e, k) => `<tr><td class="rowh">${esc(e.nome)}</td>${ms.map(m => {
+      const n = cell(m, e), t = n / (totals[k] || 1);
+      const dim = FOCO && FOCO !== m.id ? 'opacity:.3;' : '';
+      return n ? `<td style="${dim}background:${e.cor};color:#fff;--a:${t}" title="${n} de ${totals[k]}"><span style="opacity:${.55 + t * .45}">${n}</span><small>de ${totals[k]}</small></td>`
+               : `<td class="zero" style="${dim}" title="Sem iniciativa">—</td>`;
+    }).join('')}</tr>`).join('')}</tbody>`;
+  /* intensidade visual pela fração do eixo coberta */
+  $('#heat').querySelectorAll('td[style*="--a"]').forEach(td => {
+    const a = parseFloat(td.style.getPropertyValue('--a'));
+    td.style.filter = `saturate(${.45 + a * .55}) brightness(${1.18 - a * .18})`;
+  });
+}
+function renderRank(){
+  const ms = DB.municipios;
+  const list = DB.iniciativas.map(i => ({ i, set: new Set(DB.atuacoes.filter(a => a.iniciativaId === i.id).map(a => a.municipioId)) }))
+    .filter(x => !FOCO || x.set.has(FOCO))
+    .sort((a, b) => b.set.size - a.set.size || a.i.nome.localeCompare(b.i.nome));
+  $('#rank').innerHTML = list.map((x, k) => `
+    <a class="rk" href="iniciativas.html?id=${encodeURIComponent(x.i.id)}">
+      <span class="pos">${String(k + 1).padStart(2, '0')}</span>
+      <div><b>${esc(x.i.nome.split(' (')[0])}</b><small>${esc(Q.eixo(x.i.eixo)?.nome || '')} · ${x.set.size}/${ms.length} municípios</small></div>
+      <span class="dots">${ms.map(m => `<i title="${esc(m.nome)}" style="${x.set.has(m.id) ? 'background:' + m.cor : ''}"></i>`).join('')}</span>
+    </a>`).join('');
+}
+
+/* =========================================================
+   RESULTADOS
+   ========================================================= */
+function renderResults(){
+  const pub = DB.indicadores.filter(x => !x.restrito && (!FOCO || !x.municipioId || x.municipioId === FOCO));
+  const groups = {};
+  pub.forEach(x => { (groups[x.rotulo] = groups[x.rotulo] || []).push(x); });
+  const cards = Object.entries(groups).map(([rotulo, arr]) => {
+    const byPer = {};
+    arr.forEach(x => { byPer[x.periodo || '—'] = (byPer[x.periodo || '—'] || 0) + Number(x.valor || 0); });
+    const pers = Object.keys(byPer).sort(), last = pers[pers.length - 1], max = Math.max(...Object.values(byPer), 1);
+    const fontes = [...new Set(arr.map(x => x.fonte).filter(Boolean))].join(' · ');
+    return `<div class="res filled"><span class="lbl">${esc(rotulo)}</span><strong>${fmt(byPer[last])}</strong>
+      <span>${esc(arr[0].unidade || '')} · período ${esc(last)}</span>
+      ${pers.length > 1 ? `<div class="spark">${pers.map(p => `<div title="${esc(p)}: ${fmt(byPer[p])}" style="height:${byPer[p] / max * 100}%"></div>`).join('')}</div>` : ''}
+      <small>${fontes ? 'Fonte: ' + esc(fontes) : 'fonte a informar'}</small></div>`;
+  });
+  const faltam = RESULTADOS_ESPERADOS.filter(r => !groups[r.rotulo]);
+  cards.push(...faltam.map(r => `<div class="res"><span class="lbl">${esc(r.rotulo)}</span><strong class="empty" style="font-style:normal;color:#d3d8dd">—</strong><span>${esc(r.desc)}</span><small>a cadastrar · com período e fonte</small></div>`));
+  $('#results').innerHTML = cards.join('');
+  const note = $('#resNote');
+  note.hidden = pub.length > 0;
+  note.textContent = 'Ainda não há indicadores de resultado na base. Os cartões acima mostram o que deve ser medido. Quando cadastrados por período, cada cartão passa a exibir também a evolução ao longo do tempo.';
+}
+
+/* =========================================================
+   QUALIDADE DA BASE
+   ========================================================= */
+function ring(p, color){
+  const R = 40, C = 2 * Math.PI * R;
+  return `<div class="ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="${R}" stroke="#f1f2f3"></circle><circle cx="48" cy="48" r="${R}" stroke="${color}" stroke-linecap="round" stroke-dasharray="${p / 100 * C} ${C}"></circle></svg><strong>${fmt(p)}%</strong></div>`;
+}
+function renderQuality(){
+  const cs = DB.comunidades, ini = DB.iniciativas;
+  const pct = (a, b) => b ? a / b * 100 : 0;
+  const total4 = DB.meta.totalComunidades4Municipios || cs.length;
+  const items = [
+    { t:'Comunidades nomeadas', s:`${cs.length} de ${total4} informadas no slide`, p: pct(cs.length, total4), c:'#f04a24' },
+    { t:'Localizações validadas', s:`${cs.filter(c => c.precisao === 'validada').length} de ${cs.length} comunidades`, p: pct(cs.filter(c => c.precisao === 'validada').length, cs.length), c:'#c42a6e' },
+    { t:'Vínculos comunidade × iniciativa', s:`${cs.filter(c => (c.vinculos || []).length).length} de ${cs.length} comunidades`, p: pct(cs.filter(c => (c.vinculos || []).length).length, cs.length), c:'#6b2d97' },
+    { t:'Iniciativas com resultados', s:`${ini.filter(i => DB.indicadores.some(x => x.iniciativaId === i.id && !x.restrito)).length} de ${ini.length} iniciativas`, p: pct(ini.filter(i => DB.indicadores.some(x => x.iniciativaId === i.id && !x.restrito)).length, ini.length), c:'#f39a26' }
+  ];
+  $('#quality').innerHTML = items.map(x => `<div class="q"><b>${esc(x.t)}</b><small>${esc(x.s)}</small>${ring(x.p, x.c)}</div>`).join('');
+}
+
+/* =========================================================
+   EXPORTAÇÃO
+   ========================================================= */
+function exportCsv(){
+  const ms = DB.municipios;
+  const rows = [['Iniciativa', 'Eixo', ...ms.map(m => m.nome), 'Municípios']];
+  DB.iniciativas.forEach(i => {
+    const cells = ms.map(m => { const a = DB.atuacoes.find(x => x.municipioId === m.id && x.iniciativaId === i.id); return a ? (a.qtd || 'sim') : ''; });
+    rows.push([i.nome, Q.eixo(i.eixo)?.nome || '', ...cells, cells.filter(Boolean).length]);
+  });
+  rows.push([]);
+  rows.push(['Município', 'População (IBGE 2022)', 'Iniciativas', 'Iniciativas por 100 mil hab.', 'Projetos de edital', 'Comunidades']);
+  ms.forEach(m => rows.push([m.nome, Q.pop(m) ?? '', Q.metric(m, 'ini'), Q.metric(m, 'per100k') == null ? '' : Q.metric(m, 'per100k').toFixed(2).replace('.', ','), Q.metric(m, 'edital'), Q.metric(m, 'com')]));
+  const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+  a.download = `radar-360-indicadores-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.append(a); a.click(); a.remove();
+  toast('CSV exportado');
+}
+
+/* =========================================================
+   CABEÇALHO E ANIMAÇÕES
+   ========================================================= */
+function initHeader(){
+  const h = $('#header'), cover = $('#capa');
+  const onScroll = () => h.classList.toggle('solid', window.scrollY > cover.offsetHeight - 90);
+  window.addEventListener('scroll', onScroll, { passive:true }); onScroll();
+  $('#burger').onclick = () => $('#nav').classList.toggle('open');
+}
+function initReveal(){
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold:.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+}
+function initSegs(){
+  $('#barMetric').querySelectorAll('button').forEach(b => b.onclick = () => {
+    barKey = b.dataset.m; $('#barMetric').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderBars();
+  });
+  $('#mapMetric').querySelectorAll('button').forEach(b => b.onclick = () => {
+    mapKey = b.dataset.m; $('#mapMetric').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); styleMap();
+  });
+  $('#btnCsv').onclick = exportCsv;
+  $('#btnLink').onclick = () => copy(location.href, 'Link copiado');
+}
+
+/* =========================================================
+   INICIALIZAÇÃO
+   ========================================================= */
+function renderAll(animate){
+  renderFocus(); renderCoverKpis(animate); renderBars(); renderDonut(); renderHeat(); renderRank(); renderResults();
+  if (Object.keys(layers).length) styleMap();
+}
+(async function start(){
+  initHeader();
+  DB = await loadData();
+  const f = new URLSearchParams(location.search).get('foco');
+  if (f && DB.municipios.some(m => m.id === f)) FOCO = f;
+  initSegs();
+  renderAll(true); renderInsights(); renderQuality();
+  initReveal();
+  await loadPopulation();
+  renderCoverKpis(false); renderBars(); renderInsights();
+  initMap();
+})();
+</script>
+</body>
+</html>
