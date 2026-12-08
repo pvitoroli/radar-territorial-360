@@ -270,4 +270,461 @@ h1,h2,h3{font-family:Manrope,sans-serif;margin:0}
   <div class="cover-inner">
     <div class="reveal">
       <div class="eyebrow">Radar Territorial 360° · COM &amp; RI 2026</div>
-      <h1>Territórios que<br>constroem 
+      <h1>Territórios que<br>constroem <span class="grad-text">amanhã.</span></h1>
+      <p class="lead">Uma leitura viva da presença institucional da ArcelorMittal Pecém: onde estamos, quem alcançamos e quais iniciativas conectam cada comunidade.</p>
+      <div class="cover-cta">
+        <a class="btn-primary" href="#mapa">Explorar o mapa →</a>
+        <a class="btn-line" href="#panorama">Ver panorama</a>
+      </div>
+      <div class="cover-stats">
+        <div class="cover-stat"><strong data-count="kpi-municipios">0</strong><span>municípios<br>de atuação</span></div>
+        <div class="cover-stat"><strong data-count="kpi-comunidades">0</strong><span>comunidades em<br>S. Gonçalo e Caucaia</span></div>
+        <div class="cover-stat"><strong data-count="kpi-iniciativas">0</strong><span>iniciativas<br>mapeadas</span></div>
+      </div>
+    </div>
+    <div class="radar reveal" id="radar" aria-hidden="true">
+      <div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div>
+      <div class="axis"></div><div class="sweep"></div><div class="core"></div>
+    </div>
+  </div>
+  <a class="scroll-hint" href="#mapa">ROLE<i></i></a>
+</section>
+
+<!-- ================= MAPA ================= -->
+<section class="map-section" id="mapa" aria-label="Mapa territorial interativo">
+  <div id="map"></div>
+  <div class="map-fade"></div>
+
+  <div class="map-left">
+    <div class="eyebrow">Mapa territorial</div>
+    <h2>Selecione um território.</h2>
+    <p>Limites municipais oficiais (IBGE). Clique no mapa ou na lista para aproximar e abrir a ficha.</p>
+    <div class="t-list" id="tList"></div>
+    <div class="map-status" id="mapStatus"><i></i><span>Carregando limites municipais…</span></div>
+  </div>
+
+  <aside class="map-card hidden" id="card" aria-live="polite"></aside>
+
+  <div class="map-tools">
+    <button class="tool on" id="btnMapa">Mapa</button>
+    <button class="tool" id="btnSat">Satélite</button>
+    <button class="tool" id="btnReset" title="Visão geral">⤢ Geral</button>
+  </div>
+</section>
+
+<!-- ================= PANORAMA ================= -->
+<section class="section" id="panorama">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Panorama 2026</div><h2>Presença em números, leitura em contexto.</h2></div>
+    <p>Indicadores calculados automaticamente a partir da base do Radar. Ao conectar o Google Sheets, tudo aqui se atualiza sem mexer no código.</p>
+  </div>
+
+  <div class="overview-grid reveal">
+    <div class="ov-card dark"><strong data-count="kpi-municipios">0</strong><span>municípios com atuação institucional</span><small>São Gonçalo do Amarante · Caucaia · Fortaleza · Paracuru</small></div>
+    <div class="ov-card"><strong class="grad-text" data-count="kpi-comunidades">0</strong><span>comunidades em São Gonçalo do Amarante e Caucaia</span><small id="kpiComNote">40 nos quatro municípios</small></div>
+    <div class="ov-card"><strong data-count="kpi-iniciativas">0</strong><span>iniciativas e programas distintos</span><small>Somando todos os territórios</small></div>
+    <div class="ov-card"><strong data-count="kpi-editais">0</strong><span>projetos do Edital ArcelorMittal Investe</span><small>Distribuídos nos quatro municípios</small></div>
+  </div>
+
+  <div class="analytics reveal">
+    <div class="panel">
+      <h3>Iniciativas por município</h3>
+      <div class="sub">Clique em um município para vê-lo no mapa</div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="panel">
+      <h3>Matriz de presença</h3>
+      <div class="sub">Iniciativa × território · números indicam quantidade de projetos, quando informada</div>
+      <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMUNIDADES ================= -->
+<section class="section" id="comunidades" style="padding-top:0">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Comunidades</div><h2>Quem está no nosso raio de atuação.</h2></div>
+    <label class="search"><span aria-hidden="true">⌕</span><input id="comSearch" type="search" placeholder="Buscar comunidade" aria-label="Buscar comunidade"></label>
+  </div>
+  <div class="communities reveal" id="comGrid"></div>
+  <p class="note">A localização geográfica das comunidades será exibida no mapa assim que as coordenadas forem validadas e cadastradas na base.</p>
+</section>
+
+<!-- ================= EXPLORAR ================= -->
+<section class="section explore" id="explorar">
+  <div class="section-head reveal">
+    <div><div class="eyebrow">Explorar o Radar</div><h2>Aprofunde cada camada do território.</h2></div>
+    <p>Cada área abaixo será uma página dedicada do sistema, alimentada pela mesma base de dados.</p>
+  </div>
+  <div class="links reveal" id="links"></div>
+</section>
+</main>
+
+<footer class="footer">
+  <span><b>Radar Territorial 360°</b> · ArcelorMittal Pecém · Gerência de Comunicação &amp; Relações Institucionais</span>
+  <span id="sourceInfo">Fonte: base local</span>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   CONFIGURAÇÃO
+   - DATA_API_URL: quando o Apps Script estiver pronto, cole aqui a URL
+     do Web App. Ele deve devolver JSON com as mesmas chaves de LOCAL_DATA.
+   - Enquanto vazio, o site usa a base local abaixo (slide Radar Comunidade 2026).
+   ========================================================= */
+const CONFIG = {
+  DATA_API_URL: '',
+  IBGE_URL: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=intermediaria`,
+  PAGE_TERRITORIO: 'territorios.html',
+  VIEW: { center: [-3.66, -38.80], zoom: 9 }
+};
+
+/* =========================================================
+   BASE LOCAL – fiel ao slide "Radar Comunidade · COM & RI 2026"
+   ========================================================= */
+const LOCAL_DATA = {
+  meta: { titulo: 'Radar Comunidade 2026', fonte: 'Slide Radar Comunidade – Gerência de COM & RI 2026', totalComunidades4Municipios: 40 },
+  municipios: [
+    { id: 'sao-goncalo', ibge: '2312403', nome: 'São Gonçalo do Amarante', cor: '#f04a24', centro: [-3.607, -38.968], resumo: 'Território-sede do Complexo do Pecém e o de maior concentração de iniciativas e comunidades do Radar.' },
+    { id: 'caucaia',     ibge: '2303709', nome: 'Caucaia',                 cor: '#c42a6e', centro: [-3.736, -38.653], resumo: 'Território vizinho ao complexo, com forte presença de comunidades atendidas e programas estruturantes.' },
+    { id: 'fortaleza',   ibge: '2304400', nome: 'Fortaleza',               cor: '#6b2d97', centro: [-3.732, -38.527], resumo: 'Capital do estado, com iniciativas de empreendedorismo, economia circular e patrocínios culturais e esportivos.' },
+    { id: 'paracuru',    ibge: '2310209', nome: 'Paracuru',                cor: '#f39a26', centro: [-3.410, -39.030], resumo: 'Território com foco em voluntariado, empreendedorismo e inovação.' }
+  ],
+  comunidades: [
+    ['Acende Candeia','sao-goncalo'],['Bolso','sao-goncalo'],['Lagoa das Cobras','sao-goncalo'],['Parada','sao-goncalo'],
+    ['Parada / Reassentamento Nova Vida','sao-goncalo'],['Paul / Caraúbas','sao-goncalo'],['Pecém','sao-goncalo'],['Sede','sao-goncalo'],
+    ['Siupé','sao-goncalo'],['Taíba','sao-goncalo'],['Varjota','sao-goncalo'],
+    ['Angicos','caucaia'],['Caraúbas','caucaia'],['Catuana','caucaia'],['Cauhipe (BR 222)','caucaia'],['Cumbuco','caucaia'],
+    ['Matões','caucaia'],['Planalto Cauípe','caucaia'],['Primavera','caucaia'],['São José','caucaia'],['Tabuleiro Grande','caucaia']
+  ].map(([nome, municipioId], i) => ({ id: 'c' + (i + 1), nome, municipioId, lat: null, lng: null })),
+  iniciativas: [
+    { id: 'acoes-socioambientais', nome: 'Ações Socioambientais' },
+    { id: 'am-comunidade',         nome: 'ArcelorMittal na Comunidade' },
+    { id: 'dialogo-social',        nome: 'Diálogo Social' },
+    { id: 'doacoes',               nome: 'Doações' },
+    { id: 'economia-circular',     nome: 'Economia Circular' },
+    { id: 'fabrica-robos',         nome: 'Fábrica de Robôs' },
+    { id: 'voluntariado',          nome: 'Programa Voluntariado' },
+    { id: 'edital',                nome: 'Projetos Edital ArcelorMittal Investe' },
+    { id: 'incentivados',          nome: 'Projetos Incentivados' },
+    { id: 'semana-mei',            nome: 'Semana do MEI' },
+    { id: 'territorio-empreendedor', nome: 'Território Empreendedor' },
+    { id: 'trilha-inovacao',       nome: 'Trilha da Inovação' },
+    { id: 'elas-mandam-bem',       nome: 'Elas Mandam Bem' },
+    { id: 'patrocinios',           nome: 'Patrocínios (All Might Bodyboarding e Academia Cearense de Letras)' },
+    { id: 'trilha-impacto',        nome: 'Trilha de Negócios de Impacto' }
+  ],
+  /* atuacoes: qual iniciativa está em qual município (qtd = nº de projetos, quando informado) */
+  atuacoes: [
+    ...['acoes-socioambientais','am-comunidade','dialogo-social','doacoes','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao']
+      .map(i => ({ municipioId: 'sao-goncalo', iniciativaId: i })),
+    { municipioId: 'sao-goncalo', iniciativaId: 'edital', qtd: 7 },
+    ...['acoes-socioambientais','dialogo-social','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao']
+      .map(i => ({ municipioId: 'caucaia', iniciativaId: i })),
+    { municipioId: 'caucaia', iniciativaId: 'edital', qtd: 2 },
+    ...['economia-circular','elas-mandam-bem','patrocinios','trilha-impacto'].map(i => ({ municipioId: 'fortaleza', iniciativaId: i })),
+    { municipioId: 'fortaleza', iniciativaId: 'edital', qtd: 2 },
+    ...['voluntariado','semana-mei','trilha-inovacao'].map(i => ({ municipioId: 'paracuru', iniciativaId: i })),
+    { municipioId: 'paracuru', iniciativaId: 'edital', qtd: 2 },
+    { municipioId: 'paracuru', iniciativaId: 'territorio-empreendedor', qtd: 2 }
+  ]
+};
+
+/* =========================================================
+   UTILITÁRIOS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
+
+/* =========================================================
+   CAMADA DE DADOS
+   ========================================================= */
+let DB = null;
+async function loadData(){
+  if (CONFIG.DATA_API_URL){
+    try{
+      const r = await fetch(CONFIG.DATA_API_URL, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const remote = await r.json();
+      if (!Array.isArray(remote.municipios)) throw new Error('Formato inválido');
+      $('#sourceInfo').textContent = 'Fonte: Google Sheets (online)';
+      return { ...LOCAL_DATA, ...remote };
+    }catch(e){
+      console.warn('API indisponível, usando base local:', e);
+      $('#sourceInfo').textContent = 'Fonte: base local (API indisponível)';
+    }
+  } else {
+    $('#sourceInfo').textContent = 'Fonte: ' + LOCAL_DATA.meta.fonte;
+  }
+  return LOCAL_DATA;
+}
+
+/* consultas derivadas */
+const Q = {
+  mun: id => DB.municipios.find(m => m.id === id),
+  ini: id => DB.iniciativas.find(i => i.id === id),
+  comDe: id => DB.comunidades.filter(c => c.municipioId === id),
+  atuDe: id => DB.atuacoes.filter(a => a.municipioId === id),
+  editais: id => DB.atuacoes.filter(a => a.iniciativaId === 'edital' && (!id || a.municipioId === id)).reduce((s, a) => s + (a.qtd || 0), 0),
+  kpis(){ return {
+    'kpi-municipios': DB.municipios.length,
+    'kpi-comunidades': DB.comunidades.length,
+    'kpi-iniciativas': new Set(DB.atuacoes.map(a => a.iniciativaId)).size,
+    'kpi-editais': this.editais()
+  }; }
+};
+
+/* =========================================================
+   MAPA
+   ========================================================= */
+let map, baseMapa, baseSat, layers = {}, selected = null;
+
+function styleFor(id){
+  const m = Q.mun(id), isSel = selected === id, dim = selected && !isSel;
+  return { color: '#ffffff', weight: isSel ? 3.5 : 2, fillColor: m.cor, fillOpacity: dim ? 0.12 : (isSel ? 0.62 : 0.42), opacity: dim ? 0.5 : 1 };
+}
+function restyle(){ Object.keys(layers).forEach(id => { const l = layers[id]; if (l.setStyle) l.setStyle(styleFor(id)); }); }
+
+function initMap(){
+  map = L.map('map', { zoomControl: false, scrollWheelZoom: false, attributionControl: true }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
+  baseMapa = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+  baseSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagens © Esri' });
+  L.control.zoom({ position: 'bottomleft' }).addTo(map);
+  map.on('click', () => map.scrollWheelZoom.enable());
+  map.on('mouseout', () => map.scrollWheelZoom.disable());
+
+  $('#btnMapa').onclick = () => setBase('mapa');
+  $('#btnSat').onclick = () => setBase('sat');
+  $('#btnReset').onclick = () => select(null);
+}
+function setBase(kind){
+  const sat = kind === 'sat';
+  if (sat){ map.removeLayer(baseMapa); baseSat.addTo(map); } else { map.removeLayer(baseSat); baseMapa.addTo(map); }
+  $('#btnSat').classList.toggle('on', sat); $('#btnMapa').classList.toggle('on', !sat);
+}
+
+async function loadBoundaries(){
+  const status = $('#mapStatus');
+  const results = await Promise.allSettled(DB.municipios.map(async m => {
+    const r = await fetch(CONFIG.IBGE_URL(m.ibge));
+    if (!r.ok) throw new Error(m.nome);
+    return { m, geo: await r.json() };
+  }));
+  let ok = 0;
+  results.forEach((res, i) => {
+    const m = DB.municipios[i];
+    if (res.status === 'fulfilled'){
+      ok++;
+      const layer = L.geoJSON(res.value.geo, { style: () => styleFor(m.id) }).addTo(map);
+      layer.on('click', e => { L.DomEvent.stopPropagation(e); select(m.id); });
+      layer.on('mouseover', () => { if (selected !== m.id) layer.setStyle({ fillOpacity: 0.58 }); });
+      layer.on('mouseout', () => layer.setStyle(styleFor(m.id)));
+      layer.bindTooltip(m.nome, { permanent: true, direction: 'center', className: 'map-label' });
+      layers[m.id] = layer;
+    } else {
+      const icon = L.divIcon({ className: '', html: `<div class="city-pin" style="background:${m.cor}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+      const mk = L.marker(m.centro, { icon }).addTo(map).bindTooltip(m.nome, { direction: 'top', offset: [0, -10] });
+      mk.on('click', () => select(m.id));
+      layers[m.id] = mk;
+    }
+  });
+  status.className = 'map-status ' + (ok === DB.municipios.length ? 'ok' : 'warn');
+  status.querySelector('span').textContent = ok === DB.municipios.length
+    ? 'Limites oficiais IBGE carregados (4/4)'
+    : `Limites IBGE: ${ok}/${DB.municipios.length} · demais exibidos como ponto de referência`;
+  fitAll();
+  const fromUrl = new URLSearchParams(location.search).get('territorio');
+  if (fromUrl && Q.mun(fromUrl)) select(fromUrl, false);
+}
+function fitAll(){
+  const polys = Object.values(layers).filter(l => l.getBounds);
+  if (polys.length){
+    const b = polys.reduce((acc, l) => acc.extend(l.getBounds()), L.latLngBounds(polys[0].getBounds()));
+    map.flyToBounds(b, { padding: [40, 40], paddingTopLeft: [window.innerWidth > 820 ? 380 : 20, 40], duration: 1.2 });
+  } else map.flyTo(CONFIG.VIEW.center, CONFIG.VIEW.zoom, { duration: 1.2 });
+}
+
+/* =========================================================
+   SELEÇÃO DE TERRITÓRIO
+   ========================================================= */
+function select(id, scroll){
+  selected = id;
+  restyle();
+  document.querySelectorAll('.t-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+  const url = new URL(location.href);
+  if (id) url.searchParams.set('territorio', id); else url.searchParams.delete('territorio');
+  history.replaceState(null, '', url);
+
+  if (!id){ $('#card').classList.add('hidden'); fitAll(); return; }
+  const l = layers[id], wide = window.innerWidth > 820;
+  if (l && l.getBounds) map.flyToBounds(l.getBounds(), { paddingTopLeft: [wide ? 400 : 20, 40], paddingBottomRight: [wide ? 440 : 20, 40], maxZoom: 12, duration: 1.3 });
+  else map.flyTo(Q.mun(id).centro, 11, { duration: 1.3 });
+  renderCard(id);
+  if (scroll) document.getElementById('mapa').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderCard(id){
+  const m = Q.mun(id), coms = Q.comDe(id), atu = Q.atuDe(id), ed = Q.editais(id);
+  const iniChips = atu.map(a => `<span class="chip">${esc(Q.ini(a.iniciativaId)?.nome || a.iniciativaId)}${a.qtd ? ` <em>${a.qtd}</em>` : ''}</span>`).join('');
+  const comChips = coms.length
+    ? coms.map(c => `<span class="chip c">${esc(c.nome)}</span>`).join('')
+    : `<div class="empty-note">Comunidades deste município ainda não detalhadas na base.</div>`;
+  $('#card').innerHTML = `
+    <div class="card-top"><span class="eyebrow">Território</span><button class="card-close" id="cardClose" aria-label="Fechar">×</button></div>
+    <h3>${esc(m.nome)}</h3><div class="bar" style="background:${m.cor}"></div>
+    <p>${esc(m.resumo)}</p>
+    <div class="kpis">
+      <div class="kpi"><strong>${coms.length || '—'}</strong><span>comunidades</span></div>
+      <div class="kpi"><strong>${atu.length}</strong><span>iniciativas</span></div>
+      <div class="kpi"><strong>${ed || '—'}</strong><span>projetos de edital</span></div>
+    </div>
+    <div class="block-title">Iniciativas presentes</div><div class="chips">${iniChips}</div>
+    <div class="block-title">Comunidades</div><div class="chips">${comChips}</div>
+    <div class="card-actions">
+      <a class="main" href="${CONFIG.PAGE_TERRITORIO}?id=${encodeURIComponent(m.id)}">Abrir território →</a>
+      <button id="cardShare">Copiar link</button>
+    </div>`;
+  $('#card').classList.remove('hidden');
+  $('#cardClose').onclick = () => select(null);
+  $('#cardShare').onclick = async () => {
+    try{ await navigator.clipboard.writeText(location.href); toast('Link do território copiado'); }
+    catch{ toast('Não foi possível copiar automaticamente'); }
+  };
+}
+
+/* =========================================================
+   RENDERIZAÇÃO DAS SEÇÕES
+   ========================================================= */
+function renderTerritoryList(){
+  $('#tList').innerHTML = DB.municipios.map(m => `
+    <button class="t-btn" data-id="${esc(m.id)}">
+      <span class="t-dot" style="background:${m.cor}"></span><b>${esc(m.nome)}</b>
+      <small>${Q.atuDe(m.id).length} inic.</small>
+    </button>`).join('');
+  document.querySelectorAll('.t-btn').forEach(b => b.onclick = () => select(b.dataset.id));
+}
+
+function renderRadarBlips(){
+  /* posições decorativas no radar da capa (não geográficas) */
+  const pos = { 'sao-goncalo': [34, 40], 'caucaia': [60, 62], 'fortaleza': [76, 52], 'paracuru': [24, 22] };
+  const radar = $('#radar');
+  DB.municipios.forEach((m, i) => {
+    const [x, y] = pos[m.id] || [30 + i * 12, 30 + i * 10];
+    const b = document.createElement('span'); b.className = 'blip';
+    b.style.cssText = `left:${x}%;top:${y}%;background:${m.cor};color:${m.cor};animation-delay:${i * .7}s`;
+    const l = document.createElement('span'); l.className = 'blip-label'; l.style.cssText = `left:${x}%;top:${y}%`; l.textContent = m.nome;
+    radar.append(b, l);
+  });
+}
+
+function renderBars(){
+  const rows = DB.municipios.map(m => ({ m, n: Q.atuDe(m.id).length })).sort((a, b) => b.n - a.n);
+  const max = Math.max(...rows.map(r => r.n), 1);
+  $('#bars').innerHTML = rows.map(r => `
+    <div class="bar-row" data-id="${esc(r.m.id)}" role="button" tabindex="0">
+      <span>${esc(r.m.nome)}</span>
+      <div class="bar-track"><div class="bar-fill" data-w="${(r.n / max) * 100}" style="background:${r.m.cor}"></div></div>
+      <b>${r.n}</b>
+    </div>`).join('');
+  document.querySelectorAll('.bar-row').forEach(el => {
+    const go = () => select(el.dataset.id, true);
+    el.onclick = go; el.onkeydown = e => { if (e.key === 'Enter') go(); };
+  });
+}
+
+function renderMatrix(){
+  const ms = DB.municipios;
+  const rows = DB.iniciativas.map(i => {
+    const cells = ms.map(m => DB.atuacoes.find(a => a.municipioId === m.id && a.iniciativaId === i.id));
+    return { i, cells, reach: cells.filter(Boolean).length };
+  }).filter(r => r.reach).sort((a, b) => b.reach - a.reach || a.i.nome.localeCompare(b.i.nome));
+  const short = n => n.replace('São Gonçalo do Amarante', 'S. Gonçalo');
+  $('#matrix').innerHTML = `
+    <thead><tr><th>Iniciativa</th>${ms.map(m => `<th>${esc(short(m.nome))}</th>`).join('')}<th>Alcance</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${esc(r.i.nome)}</td>${r.cells.map((a, k) =>
+      a ? `<td><span class="m-dot" style="background:${ms[k].cor}">${a.qtd || '●'}</span></td>` : `<td class="m-none">—</td>`
+    ).join('')}<td class="reach">${r.reach}/${ms.length}</td></tr>`).join('')}</tbody>`;
+}
+
+function renderCommunities(filter = ''){
+  const f = norm(filter);
+  const groups = DB.municipios.map(m => ({ m, list: Q.comDe(m.id).filter(c => !f || norm(c.nome).includes(f)) })).filter(g => Q.comDe(g.m.id).length);
+  $('#comGrid').innerHTML = groups.map(g => `
+    <div class="com-col">
+      <header><h3>${esc(g.m.nome)}</h3><span style="background:${g.m.cor}">${g.list.length}</span></header>
+      <div class="com-grid">${g.list.length
+        ? g.list.map(c => `<div class="com-item"><i style="background:${g.m.cor}"></i>${esc(c.nome)}</div>`).join('')
+        : '<div class="empty-note">Nenhuma comunidade encontrada.</div>'}</div>
+    </div>`).join('');
+}
+
+function renderLinks(){
+  const pages = [
+    { n: '01', t: 'Territórios', d: 'Fichas completas de cada município, com histórico e iniciativas.', h: 'territorios.html' },
+    { n: '02', t: 'Comunidades', d: 'Perfil, localização e relação de cada comunidade com os programas.', h: 'comunidades.html' },
+    { n: '03', t: 'Iniciativas', d: 'Catálogo de programas e projetos com filtros por território.', h: 'iniciativas.html' },
+    { n: '04', t: 'Indicadores', d: 'Dashboards, comparativos e evolução ao longo do tempo.', h: 'indicadores.html' },
+    { n: '05', t: 'Sobre o Radar', d: 'Metodologia, fontes de dados e governança da informação.', h: 'sobre.html' },
+    { n: '06', t: 'Backstage', d: 'Área restrita da equipe de Comunicação para editar o sistema.', h: 'backstage.html', tag: 'Acesso restrito' }
+  ];
+  $('#links').innerHTML = pages.map(p => `
+    <a class="link-card" href="${p.h}">
+      <div><span class="num">${p.n}</span>${p.tag ? ` &nbsp;<span class="tag">${p.tag}</span>` : ''}<h3>${p.t}</h3><p>${p.d}</p></div>
+      <span class="go">↗</span>
+    </a>`).join('');
+}
+
+/* =========================================================
+   ANIMAÇÕES: revelar seções, contadores e barras
+   ========================================================= */
+function animateCount(el, to){
+  const dur = 1400, t0 = performance.now(), pad = to < 10 ? 2 : 0;
+  const step = t => { const p = Math.min((t - t0) / dur, 1), v = Math.round(to * (1 - Math.pow(1 - p, 3)));
+    el.textContent = String(v).padStart(pad, '0'); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function initObservers(){
+  const k = Q.kpis();
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in');
+    e.target.querySelectorAll('[data-count]').forEach(c => { if (!c._done){ c._done = true; animateCount(c, k[c.dataset.count] || 0); } });
+    e.target.querySelectorAll('.bar-fill').forEach(b => b.style.width = b.dataset.w + '%');
+    io.unobserve(e.target);
+  }), { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+}
+
+/* =========================================================
+   CABEÇALHO
+   ========================================================= */
+function initHeader(){
+  const h = $('#header'), cover = $('#capa');
+  const onScroll = () => h.classList.toggle('solid', window.scrollY > cover.offsetHeight - 90);
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  $('#burger').onclick = () => $('#nav').classList.toggle('open');
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.remove('open')));
+}
+
+/* =========================================================
+   INICIALIZAÇÃO
+   ========================================================= */
+(async function start(){
+  initHeader();
+  DB = await loadData();
+  const total4 = DB.meta && DB.meta.totalComunidades4Municipios;
+  if (total4) $('#kpiComNote').textContent = `${total4} nos quatro municípios`;
+  renderTerritoryList(); renderRadarBlips(); renderBars(); renderMatrix(); renderCommunities(); renderLinks();
+  $('#comSearch').addEventListener('input', e => renderCommunities(e.target.value));
+  initObservers();
+  initMap();
+  loadBoundaries();
+})();
+</script>
+</body>
+</html>
