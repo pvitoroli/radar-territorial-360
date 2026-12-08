@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comunidades | Radar Territorial 360°</title>
+<meta name="theme-color" content="#0f1620">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* ============ TOKENS (iguais às demais páginas) ============ */
+:root{
+  --ink:#141a22; --ink-2:#4a5664; --muted:#8a95a1; --line:#e6e9ec;
+  --paper:#f7f7f5; --night:#0f1620; --orange:#f04a24; --amber:#f39a26; --green:#2bb673;
+  --grad:linear-gradient(110deg,#f39a26 0%,#f04a24 30%,#c42a6e 65%,#6b2d97 100%);
+  --radius:18px; --shadow:0 24px 60px rgba(15,22,32,.14); --pad:clamp(20px,5vw,88px);
+  font-family:'DM Sans',system-ui,sans-serif; color:var(--ink);
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none} button,input,select{font:inherit;color:inherit} button{cursor:pointer}
+:focus-visible{outline:3px solid #ff9b7d;outline-offset:3px;border-radius:6px}
+h1,h2,h3,h4{font-family:Manrope,sans-serif;margin:0}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--orange)}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+[hidden]{display:none!important}
+
+/* ============ CABEÇALHO ============ */
+.header{position:fixed;inset:0 0 auto 0;z-index:1000;height:74px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);transition:background .35s,box-shadow .35s,color .35s;color:#fff}
+.header.solid{background:rgba(255,255,255,.92);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--line);color:var(--ink)}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:34px;height:34px}
+.brand-name{font-family:Manrope;font-weight:800;font-size:16px;letter-spacing:-.02em;line-height:1}
+.brand-name small{display:block;font:600 9px 'DM Sans';letter-spacing:.24em;opacity:.65;margin-top:5px}
+.nav{display:flex;gap:clamp(14px,2.2vw,36px);align-items:center}
+.nav a{font-size:13px;font-weight:500;opacity:.78;position:relative;padding:6px 0}
+.nav a:hover,.nav a.active{opacity:1}
+.nav a.active::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;border-radius:2px;background:var(--orange)}
+.header-actions{display:flex;gap:10px;align-items:center}
+.btn-ghost{border:1px solid rgba(255,255,255,.4);border-radius:40px;padding:9px 16px;font-size:12px;font-weight:700}
+.header.solid .btn-ghost{border-color:var(--line)}
+.burger{display:none;background:none;border:0;font-size:22px}
+
+/* ============ HERO DO CATÁLOGO ============ */
+.band{background:radial-gradient(1100px 500px at 80% 0%,#2a1a33 0%,var(--night) 65%);color:#fff;position:relative;overflow:hidden}
+.band::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(circle at 75% 20%,#000,transparent 70%);pointer-events:none}
+.hero{padding:128px var(--pad) 56px}
+.hero-row{position:relative;display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:end}
+.hero h1{font-size:clamp(40px,5.4vw,84px);letter-spacing:-.045em;line-height:.98;margin:18px 0 16px}
+.hero p{color:#b9c3ce;max-width:560px;line-height:1.7;margin:0;font-size:15px}
+.hero-kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.hk{border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:18px 20px;background:rgba(255,255,255,.03)}
+.hk strong{display:block;font:800 34px Manrope;letter-spacing:-.03em}
+.hk span{font-size:11.5px;color:#93a0ad;line-height:1.5;display:block}
+.hk .dots{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.hk .dots span{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#dfe5eb}
+.hk .dots i{width:8px;height:8px;border-radius:50%}
+.progress{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:var(--grad);border-radius:8px;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+
+/* ============ SEÇÕES ============ */
+.section{padding:90px var(--pad)}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:34px;flex-wrap:wrap}
+.section-head h2{font-size:clamp(30px,3.4vw,52px);letter-spacing:-.04em;line-height:1.03;margin-top:14px;max-width:700px}
+.section-head p{max-width:440px;color:var(--ink-2);line-height:1.7;font-size:14px;margin:0}
+.note{font-size:12.5px;color:var(--muted);background:#f1f2f2;border-radius:12px;padding:12px 14px;line-height:1.6}
+.note.warn{background:#fff6ea;color:#8a5a17}
+
+/* toolbar */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:22px}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:40px;padding:11px 18px;min-width:240px;flex:1;max-width:360px}
+.search input{border:0;outline:0;background:transparent;width:100%;font-size:14px}
+.select{background:#fff;border:1px solid var(--line);border-radius:40px;padding:11px 16px;font-size:13.5px;max-width:260px}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:40px;padding:4px;margin-left:auto}
+.seg button{border:0;background:transparent;border-radius:30px;padding:8px 14px;font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.seg button.on{background:var(--night);color:#fff}
+.count{font-size:12.5px;color:var(--muted);margin-bottom:16px}
+
+/* cartões */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:left;padding:0;transition:transform .25s,box-shadow .25s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(0,0,0,.08)}
+.c-img{height:150px;position:relative;background:radial-gradient(circle at 85% 15%,var(--c) 0%,transparent 65%),linear-gradient(160deg,#1b2633,#0f1620)}
+.c-img::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:16px 16px}
+.c-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.c-num{position:absolute;left:14px;bottom:12px;width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid #fff;color:#fff;font:800 12px Manrope;display:grid;place-items:center}
+.c-mun{position:absolute;right:12px;top:12px;font-size:10.5px;font-weight:700;color:#fff;background:rgba(15,22,32,.55);backdrop-filter:blur(6px);padding:5px 9px;border-radius:20px}
+.c-body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.c-body b{font:800 17px Manrope;letter-spacing:-.02em}
+.c-tags{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:10.5px;font-weight:700;padding:5px 9px;border-radius:20px;background:#f3f4f5;color:var(--ink-2)}
+.pill.soft{background:#fff6ea;color:#8a5a17}
+.pill.ok{background:#e9f8f0;color:#1d7a4b}
+.comp{margin-top:auto}
+.comp small{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:6px}
+.comp .bar{height:6px;border-radius:6px;background:#f1f2f3;overflow:hidden}
+.comp .bar div{height:100%;border-radius:6px;background:var(--grad)}
+
+/* lista */
+.list-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+.list{width:100%;border-collapse:collapse;min-width:760px;font-size:13.5px}
+.list th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:left;padding:16px 18px;border-bottom:1px solid var(--line)}
+.list td{padding:14px 18px;border-bottom:1px solid #f0f1f2}
+.list tbody tr{cursor:pointer;transition:background .2s}.list tbody tr:hover{background:#fbfaf9}
+.list .name{display:flex;gap:10px;align-items:center;font-weight:700}
+.list .name i{width:9px;height:9px;border-radius:50%}
+
+/* comparativo */
+.cmp-pick{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.cmp-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+.cmp{width:100%;border-collapse:collapse;min-width:700px;font-size:13.5px}
+.cmp th,.cmp td{padding:16px 18px;border-bottom:1px solid #f0f1f2;text-align:left;vertical-align:top}
+.cmp thead th{border-bottom:1px solid var(--line)}
+.cmp thead th b{display:block;font:800 17px Manrope;letter-spacing:-.02em}
+.cmp thead th small{font-size:11px;color:var(--muted);font-weight:500}
+.cmp tbody th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;width:200px}
+.cmp .big{font:800 20px Manrope}
+.cmp .empty{color:#a7b0b9;font-style:italic}
+
+/* matriz */
+.mx-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-bottom:14px}
+.mx-legend span{display:inline-flex;gap:7px;align-items:center}
+.mx-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
+.mx{border-collapse:collapse;font-size:12.5px;width:100%}
+.mx th{font-size:10.5px;font-weight:700;color:var(--ink-2);padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:bottom}
+.mx th.v{height:170px;width:40px;min-width:40px}
+.mx th.v span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block;max-height:160px;overflow:hidden;text-overflow:ellipsis}
+.mx td{padding:9px 6px;border-bottom:1px solid #f3f4f5;text-align:center}
+.mx td.n{text-align:left;padding-left:18px;white-space:nowrap;font-weight:600;cursor:pointer}
+.mx td.n:hover{color:var(--orange)}
+.mx tr.grp td{background:#fafafa;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:left;padding:10px 18px}
+.mx .full{display:inline-block;width:14px;height:14px;border-radius:50%}
+.mx .hollow{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid;opacity:.45}
+.mx td.t{font:800 13px Manrope}
+.mx td.gap{color:#b46a12;font-size:10.5px;font-weight:700;white-space:nowrap}
+
+/* ============ PERFIL ============ */
+.p-hero{padding:110px var(--pad) 0}
+.back{position:relative;display:inline-flex;gap:8px;align-items:center;color:#b9c3ce;font-size:13px;font-weight:600;background:none;border:0;padding:0;margin-bottom:22px}
+.back:hover{color:#fff}
+.p-cover{position:relative;display:grid;grid-template-columns:1.5fr 1fr;gap:16px;height:420px}
+.p-photo{position:relative;border-radius:22px 22px 0 0;overflow:hidden;background:radial-gradient(circle at 80% 15%,var(--c) 0%,transparent 60%),linear-gradient(160deg,#1b2633,#0f1620)}
+.p-photo::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:20px 20px}
+.p-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.p-photo .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,16,24,.85) 0%,rgba(10,16,24,0) 60%)}
+.p-photo .t{position:absolute;left:30px;right:30px;bottom:28px}
+.p-photo h1{font-size:clamp(36px,4.6vw,68px);letter-spacing:-.045em;line-height:1;margin:12px 0 0}
+.p-photo .tag{display:inline-flex;font-size:11px;font-weight:700;padding:6px 11px;border-radius:30px;color:#fff;background:var(--c)}
+.p-photo .ph-note{position:absolute;right:20px;top:18px;font-size:10.5px;letter-spacing:.14em;color:rgba(255,255,255,.6)}
+.p-map{position:relative;border-radius:22px 22px 0 0;overflow:hidden;background:#dfe6e8}
+#miniMap{position:absolute;inset:0}
+.p-map .open{position:absolute;z-index:500;left:14px;bottom:14px;background:#fff;border-radius:30px;padding:9px 14px;font-size:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.mini-pin{width:26px;height:26px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.mini-dot{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--c);opacity:.85}
+
+.facts{display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 22px 22px;margin:0 var(--pad);position:relative;z-index:2}
+.fact{padding:18px 20px;border-left:1px solid var(--line)}
+.fact:first-child{border-left:0}
+.fact span{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.fact b{font:800 15px Manrope;letter-spacing:-.01em}
+.fact .bar{height:6px;border-radius:6px;background:#f1f2f3;overflow:hidden;margin-top:8px}
+.fact .bar div{height:100%;background:var(--grad)}
+
+.p-body{display:grid;grid-template-columns:1fr 360px;gap:22px;padding:40px var(--pad) 90px;align-items:start}
+.blk{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:28px;margin-bottom:18px}
+.blk h3{font-size:20px;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.blk h3 small{font:600 11px 'DM Sans';color:var(--muted);letter-spacing:.02em}
+.blk .lead{font-size:14.5px;line-height:1.8;color:var(--ink-2);margin:16px 0 0}
+.empty{color:#a7b0b9;font-style:italic}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.kv div{border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+.kv b{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.kv p{margin:0;font-size:13.5px;line-height:1.6}
+.ini{display:grid;gap:10px;margin-top:18px}
+.ini-card{display:grid;grid-template-columns:6px 1fr auto;gap:14px;border:1px solid var(--line);border-radius:14px;padding:15px 16px;align-items:start}
+.ini-card .sw{border-radius:4px;align-self:stretch;background:var(--c)}
+.ini-card b{display:block;font-size:14.5px}
+.ini-card p{margin:6px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.6}
+.ini-card small{font-size:11.5px;color:var(--muted)}
+.st{font-size:10.5px;font-weight:700;padding:5px 9px;border-radius:20px;white-space:nowrap}
+.st.ativo{background:#e9f8f0;color:#1d7a4b}.st.concluido{background:#eef0f3;color:#4a5664}.st.planejado{background:#fff6ea;color:#8a5a17}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font-size:11.5px;padding:7px 10px;border-radius:30px;background:#f3f4f5}
+.timeline{position:relative;margin-top:22px;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--c),#e6e9ec)}
+.tl{position:relative;padding-bottom:22px}
+.tl:last-child{padding-bottom:0}
+.tl::before{content:"";position:absolute;left:-25px;top:4px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--c)}
+.tl time{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em}
+.tl b{display:block;font-size:14.5px;margin:4px 0}
+.tl p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.65}
+.tl .pill{margin-left:8px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.gal a{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#eef0f2}
+.gal img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.gal a:hover img{transform:scale(1.05)}
+.gal span{position:absolute;left:8px;bottom:8px;font-size:10.5px;color:#fff;background:rgba(15,22,32,.65);padding:4px 8px;border-radius:12px}
+.gal-empty{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.gal-empty div{aspect-ratio:4/3;border-radius:12px;border:1.5px dashed var(--line);display:grid;place-items:center;color:#b9c0c7;font-size:22px}
+.side .blk{padding:24px}
+.ctx-big{font:800 30px Manrope;letter-spacing:-.03em;margin-top:14px}
+.ctx-sub{font-size:11.5px;color:var(--muted)}
+.near{display:grid;gap:6px;margin-top:14px}
+.near button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:10px;transition:background .2s}
+.near button:hover{background:#fff3ee}
+.near i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 11px Manrope;font-style:normal;flex:none}
+.near b{flex:1;font-size:13.5px;font-weight:600}
+.near small{font-size:11.5px;color:var(--muted)}
+.actions{display:grid;gap:8px;margin-top:14px}
+.actions a,.actions button{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px 14px;font-size:13px;font-weight:700;width:100%}
+.actions .main{background:var(--night);color:#fff;border-color:var(--night)}
+.pn{display:flex;gap:10px;padding:0 var(--pad) 90px}
+.pn button{flex:1;border:1px solid var(--line);background:#fff;border-radius:16px;padding:20px;text-align:left;transition:box-shadow .2s}
+.pn button:hover{box-shadow:0 12px 28px rgba(0,0,0,.07)}
+.pn small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.pn b{font:800 18px Manrope;letter-spacing:-.02em}
+.pn button:last-child{text-align:right}
+
+.footer{background:#0a1018;color:#8794a2;padding:34px var(--pad);display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;font-size:12px}
+.footer b{color:#fff}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;background:var(--night);color:#fff;padding:13px 20px;border-radius:40px;font-size:13px;z-index:2000;transition:.3s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.fade{animation:fade .5s ease}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ============ RESPONSIVO ============ */
+@media (max-width:1200px){.grid{grid-template-columns:repeat(3,1fr)}.facts{grid-template-columns:repeat(3,1fr)}.fact:nth-child(4){border-left:0}.fact:nth-child(n+4){border-top:1px solid var(--line)}}
+@media (max-width:980px){
+  .hero-row{grid-template-columns:1fr}
+  .p-body{grid-template-columns:1fr}
+  .p-cover{grid-template-columns:1fr;height:auto}
+  .p-photo{height:340px}.p-map{height:240px;border-radius:0}
+  .grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:900px){
+  .nav{position:fixed;top:74px;left:0;right:0;background:#fff;color:var(--ink);flex-direction:column;align-items:flex-start;padding:20px var(--pad);gap:16px;box-shadow:0 20px 30px rgba(0,0,0,.08);display:none}
+  .nav.open{display:flex}.burger{display:block}.header-actions .btn-ghost{display:none}
+  .seg{margin-left:0}
+}
+@media (max-width:600px){
+  .grid,.gal,.gal-empty,.kv{grid-template-columns:1fr}
+  .facts{grid-template-columns:repeat(2,1fr)}.fact{border-left:0!important;border-top:1px solid var(--line)}
+  .search{max-width:none}.select{max-width:none;width:100%}
+  .pn{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="header" id="header">
+  <a class="brand" href="index.html" aria-label="Radar Territorial 360° – início">
+    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#f39a26"/><stop offset=".5" stop-color="#f04a24"/><stop offset="1" stop-color="#c42a6e"/></linearGradient></defs>
+      <circle cx="20" cy="20" r="18" fill="none" stroke="url(#g)" stroke-width="2.4"/>
+      <circle cx="20" cy="20" r="10" fill="none" stroke="url(#g)" stroke-width="2" opacity=".6"/>
+      <path d="M20 20 L35 11" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="20" cy="20" r="3" fill="#f04a24"/>
+    </svg>
+    <span class="brand-name">Radar 360°<small>ARCELORMITTAL PECÉM</small></span>
+  </a>
+  <nav class="nav" id="nav" aria-label="Navegação principal">
+    <a href="index.html">Início</a>
+    <a href="territorios.html">Territórios</a>
+    <a href="comunidades.html" class="active">Comunidades</a>
+    <a href="iniciativas.html">Iniciativas</a>
+    <a href="indicadores.html">Indicadores</a>
+    <a href="sobre.html">Sobre</a>
+  </nav>
+  <div class="header-actions">
+    <a class="btn-ghost" href="backstage.html">● Backstage</a>
+    <button class="burger" id="burger" aria-label="Abrir menu">☰</button>
+  </div>
+</header>
+
+<main>
+<!-- =================== VISÃO CATÁLOGO =================== -->
+<div id="catalogView">
+  <section class="band hero" id="topBand">
+    <div class="hero-row">
+      <div>
+        <div class="eyebrow">Comunidades · Radar 360°</div>
+        <h1>Gente, lugar<br>e <span class="grad-text">relação.</span></h1>
+        <p>O perfil de cada comunidade onde atuamos: quem são, o que fazemos lá e como nossa relação evolui ao longo do tempo.</p>
+      </div>
+      <div class="hero-kpis">
+        <div class="hk"><strong id="kTotal">–</strong><span>comunidades no Radar</span><div class="dots" id="kByMun"></div></div>
+        <div class="hk"><strong id="kVinc">–</strong><span>comunidades com iniciativas confirmadas</span></div>
+        <div class="hk"><strong id="kTl">–</strong><span>registros na linha do tempo</span></div>
+        <div class="hk"><strong id="kComp">–</strong><span>completude média dos perfis</span><div class="progress"><div id="kCompBar" style="width:0"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="catalogo">
+    <div class="section-head">
+      <div><div class="eyebrow">Catálogo</div><h2>Todas as comunidades.</h2></div>
+      <p>Filtre por município, iniciativa ou tipo de localidade. Clique em uma comunidade para abrir o perfil completo.</p>
+    </div>
+    <div class="toolbar">
+      <label class="search"><span aria-hidden="true">⌕</span><input id="fQ" type="search" placeholder="Buscar comunidade" aria-label="Buscar comunidade"></label>
+      <select class="select" id="fMun" aria-label="Município"></select>
+      <select class="select" id="fIni" aria-label="Iniciativa"></select>
+      <select class="select" id="fTipo" aria-label="Tipo de localidade"></select>
+      <div class="seg" role="group" aria-label="Visualização">
+        <button id="vCards" class="on">Cartões</button><button id="vList">Lista</button>
+      </div>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="results"></div>
+  </section>
+
+  <section class="section" id="comparativo" style="padding-top:0">
+    <div class="section-head">
+      <div><div class="eyebrow">Comparativo</div><h2>Compare até três comunidades.</h2></div>
+      <p>Coloque comunidades lado a lado para comparar iniciativas, histórico e leitura social.</p>
+    </div>
+    <div class="cmp-pick" id="cmpPick"></div>
+    <div class="cmp-wrap"><table class="cmp" id="cmp"></table></div>
+  </section>
+
+  <section class="section" id="matriz" style="padding-top:0">
+    <div class="section-head">
+      <div><div class="eyebrow">Matriz de presença</div><h2>Onde cada iniciativa chega.</h2></div>
+      <p>Cruza comunidades e iniciativas para revelar lacunas: comunidades sem nenhuma iniciativa confirmada aparecem em destaque.</p>
+    </div>
+    <div class="mx-legend">
+      <span><i class="full" style="background:var(--orange);width:12px;height:12px;border-radius:50%;display:inline-block"></i>Confirmada na comunidade</span>
+      <span><i style="width:10px;height:10px;border-radius:50%;border:2px solid var(--orange);opacity:.45;display:inline-block"></i>Presente no município (vínculo com a comunidade a confirmar)</span>
+    </div>
+    <div class="mx-wrap"><table class="mx" id="mx"></table></div>
+  </section>
+</div>
+
+<!-- =================== VISÃO PERFIL =================== -->
+<div id="profileView" hidden></div>
+</main>
+
+<footer class="footer">
+  <span><b>Radar Territorial 360°</b> · ArcelorMittal Pecém · Gerência de Comunicação &amp; Relações Institucionais</span>
+  <span id="sourceInfo">Fonte: base local</span>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   CONFIGURAÇÃO
+   ========================================================= */
+const CONFIG = {
+  DATA_API_URL: '', // URL do Apps Script (futuro). Vazio = base local abaixo.
+  IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=intermediaria`,
+  IBGE_POP: codes => `https://servicodados.ibge.gov.br/api/v3/agregados/4709/periodos/2022/variaveis/93?localidades=N6[${codes.join(',')}]`,
+  PAGE_TERRITORIOS: 'territorios.html'
+};
+
+/* =========================================================
+   BASE LOCAL
+   ---------------------------------------------------------
+   Estrutura completa de cada COMUNIDADE (preencher quando houver informação):
+     tipo            'Litorânea' | 'Rural' | 'Urbana' | 'Reassentamento' | ...
+     resumo          texto curto sobre a localidade
+     caracteristicas texto
+     vocacao         vocação econômica (ex.: pesca, turismo, agricultura)
+     contexto        { populacao, fonte, observacoes }
+     fotos           [{ url, legenda }]
+     vinculos        [{ iniciativaId, periodo, status:'ativo'|'concluido'|'planejado', descricao }]
+     timeline        [{ data:'2026-05-12', tipo:'Diálogo Social'|'Ação'|'Marco'|'Visita', titulo, descricao }]
+     analise         { perfil, demandas, oportunidades, relacionamento }
+     atualizadoEm    'dd/mm/aaaa'
+   Coordenadas: APROXIMADAS até validação (precisao:'aproximada').
+   LGPD: não cadastrar nomes, telefones ou dados pessoais de moradores/lideranças.
+   ========================================================= */
+const LOCAL_DATA = {
+  meta: { fonte: 'Slide Radar Comunidade – Gerência de COM & RI 2026' },
+  municipios: [
+    { id:'sao-goncalo', ibge:'2312403', nome:'São Gonçalo do Amarante', cor:'#f04a24' },
+    { id:'caucaia', ibge:'2303709', nome:'Caucaia', cor:'#c42a6e' },
+    { id:'fortaleza', ibge:'2304400', nome:'Fortaleza', cor:'#6b2d97' },
+    { id:'paracuru', ibge:'2310209', nome:'Paracuru', cor:'#f39a26' }
+  ],
+  comunidades: [
+    { id:'acende-candeia', nome:'Acende Candeia', municipioId:'sao-goncalo', lat:-3.598, lng:-38.842 },
+    { id:'bolso', nome:'Bolso', municipioId:'sao-goncalo', lat:-3.585, lng:-38.868 },
+    { id:'lagoa-das-cobras', nome:'Lagoa das Cobras', municipioId:'sao-goncalo', lat:-3.572, lng:-38.948 },
+    { id:'parada', nome:'Parada', municipioId:'sao-goncalo', lat:-3.632, lng:-38.893 },
+    { id:'nova-vida', nome:'Parada / Reassentamento Nova Vida', municipioId:'sao-goncalo', lat:-3.618, lng:-38.878 },
+    { id:'paul-caraubas', nome:'Paul / Caraúbas', municipioId:'sao-goncalo', lat:-3.655, lng:-38.862 },
+    { id:'pecem', nome:'Pecém', municipioId:'sao-goncalo', lat:-3.545, lng:-38.832 },
+    { id:'sede-sga', nome:'Sede', municipioId:'sao-goncalo', lat:-3.607, lng:-38.968 },
+    { id:'siupe', nome:'Siupé', municipioId:'sao-goncalo', lat:-3.553, lng:-38.880 },
+    { id:'taiba', nome:'Taíba', municipioId:'sao-goncalo', lat:-3.508, lng:-38.915 },
+    { id:'varjota', nome:'Varjota', municipioId:'sao-goncalo', lat:-3.525, lng:-38.952 },
+    { id:'angicos', nome:'Angicos', municipioId:'caucaia', lat:-3.662, lng:-38.832 },
+    { id:'caraubas-cau', nome:'Caraúbas', municipioId:'caucaia', lat:-3.700, lng:-38.782 },
+    { id:'catuana', nome:'Catuana', municipioId:'caucaia', lat:-3.668, lng:-38.915 },
+    { id:'cauhipe', nome:'Cauhipe (BR 222)', municipioId:'caucaia', lat:-3.728, lng:-38.852 },
+    { id:'cumbuco', nome:'Cumbuco', municipioId:'caucaia', lat:-3.627, lng:-38.727 },
+    { id:'matoes', nome:'Matões', municipioId:'caucaia', lat:-3.705, lng:-38.812 },
+    { id:'planalto-cauipe', nome:'Planalto Cauípe', municipioId:'caucaia', lat:-3.640, lng:-38.800 },
+    { id:'primavera', nome:'Primavera', municipioId:'caucaia', lat:-3.700, lng:-38.735 },
+    { id:'sao-jose', nome:'São José', municipioId:'caucaia', lat:-3.682, lng:-38.762 },
+    { id:'tabuleiro-grande', nome:'Tabuleiro Grande', municipioId:'caucaia', lat:-3.690, lng:-38.700 }
+  ],
+  iniciativas: [
+    { id:'acoes-socioambientais', nome:'Ações Socioambientais' },
+    { id:'am-comunidade', nome:'ArcelorMittal na Comunidade' },
+    { id:'dialogo-social', nome:'Diálogo Social' },
+    { id:'doacoes', nome:'Doações' },
+    { id:'economia-circular', nome:'Economia Circular' },
+    { id:'fabrica-robos', nome:'Fábrica de Robôs' },
+    { id:'voluntariado', nome:'Programa Voluntariado' },
+    { id:'edital', nome:'Projetos Edital ArcelorMittal Investe' },
+    { id:'incentivados', nome:'Projetos Incentivados' },
+    { id:'semana-mei', nome:'Semana do MEI' },
+    { id:'territorio-empreendedor', nome:'Território Empreendedor' },
+    { id:'trilha-inovacao', nome:'Trilha da Inovação' },
+    { id:'elas-mandam-bem', nome:'Elas Mandam Bem' },
+    { id:'patrocinios', nome:'Patrocínios (All Might Bodyboarding e Academia Cearense de Letras)' },
+    { id:'trilha-impacto', nome:'Trilha de Negócios de Impacto' }
+  ],
+  atuacoes: [
+    ...['acoes-socioambientais','am-comunidade','dialogo-social','doacoes','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao'].map(i => ({ municipioId:'sao-goncalo', iniciativaId:i })),
+    { municipioId:'sao-goncalo', iniciativaId:'edital', qtd:7 },
+    ...['acoes-socioambientais','dialogo-social','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao'].map(i => ({ municipioId:'caucaia', iniciativaId:i })),
+    { municipioId:'caucaia', iniciativaId:'edital', qtd:2 },
+    ...['economia-circular','elas-mandam-bem','patrocinios','trilha-impacto'].map(i => ({ municipioId:'fortaleza', iniciativaId:i })),
+    { municipioId:'fortaleza', iniciativaId:'edital', qtd:2 },
+    ...['voluntariado','semana-mei','trilha-inovacao'].map(i => ({ municipioId:'paracuru', iniciativaId:i })),
+    { municipioId:'paracuru', iniciativaId:'edital', qtd:2 },
+    { municipioId:'paracuru', iniciativaId:'territorio-empreendedor', qtd:2 }
+  ]
+};
+
+const COMUNIDADE_PADRAO = {
+  precisao:'aproximada', tipo:'', resumo:'', caracteristicas:'', vocacao:'',
+  contexto:{}, fotos:[], vinculos:[], timeline:[], analise:{}, atualizadoEm:''
+};
+const ANALISE_CAMPOS = [
+  ['perfil','Perfil da localidade'], ['demandas','Principais demandas sociais'],
+  ['oportunidades','Oportunidades de atuação'], ['relacionamento','Relacionamento institucional']
+];
+const STATUS = { ativo:'Ativo', concluido:'Concluído', planejado:'Planejado' };
+
+/* =========================================================
+   UTILITÁRIOS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fmt = n => (n == null || n === '' ? '—' : Number(n).toLocaleString('pt-BR'));
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2400); }
+async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar automaticamente'); } }
+function km(a, b){
+  const R = 6371, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat/2)**2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function fmtDate(d){
+  if (!d) return '';
+  const p = String(d).split('-');
+  return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d;
+}
+
+/* =========================================================
+   DADOS
+   ========================================================= */
+let DB, POP = {};
+async function loadData(){
+  let data = LOCAL_DATA;
+  if (CONFIG.DATA_API_URL){
+    try{
+      const r = await fetch(CONFIG.DATA_API_URL, { cache:'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      data = { ...LOCAL_DATA, ...(await r.json()) };
+      $('#sourceInfo').textContent = 'Fonte: Google Sheets (online)';
+    }catch(e){ console.warn('API indisponível, usando base local', e); $('#sourceInfo').textContent = 'Fonte: base local (API indisponível)'; }
+  } else $('#sourceInfo').textContent = 'Fonte: ' + LOCAL_DATA.meta.fonte;
+  data.comunidades = data.comunidades.map(c => ({ ...COMUNIDADE_PADRAO, ...c }));
+  return data;
+}
+async function loadPopulation(){
+  try{
+    const r = await fetch(CONFIG.IBGE_POP(DB.municipios.map(m => m.ibge)));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    j[0].resultados[0].series.forEach(s => { POP[s.localidade.id] = Number(s.serie['2022']); });
+  }catch(e){ console.warn('População IBGE indisponível', e); }
+}
+const Q = {
+  mun: id => DB.municipios.find(m => m.id === id),
+  com: id => DB.comunidades.find(c => c.id === id),
+  ini: id => DB.iniciativas.find(i => i.id === id),
+  comDe: id => DB.comunidades.filter(c => c.municipioId === id),
+  atuDe: id => DB.atuacoes.filter(a => a.municipioId === id),
+  num: c => Q.comDe(c.municipioId).indexOf(c) + 1,
+  temAnalise: c => Object.values(c.analise || {}).some(Boolean),
+  completude(c){
+    const checks = [!!c.resumo, (c.fotos||[]).length > 0, (c.vinculos||[]).length > 0, Q.temAnalise(c), (c.timeline||[]).length > 0, c.precisao === 'validada', !!c.tipo];
+    return Math.round(checks.filter(Boolean).length / checks.length * 100);
+  },
+  vizinhas(c, n = 4){
+    if (c.lat == null) return [];
+    return DB.comunidades.filter(o => o.id !== c.id && o.lat != null)
+      .map(o => ({ o, d: km(c, o) })).sort((a, b) => a.d - b.d).slice(0, n);
+  },
+  munsComComunidades: () => DB.municipios.filter(m => Q.comDe(m.id).length)
+};
+
+/* =========================================================
+   CABEÇALHO
+   ========================================================= */
+function initHeader(){
+  const h = $('#header');
+  const onScroll = () => {
+    const band = document.querySelector('#catalogView:not([hidden]) .band, #profileView:not([hidden]) .band');
+    h.classList.toggle('solid', window.scrollY > ((band ? band.offsetHeight : 300) - 80));
+  };
+  window.addEventListener('scroll', onScroll, { passive:true }); onScroll();
+  window._headerUpdate = onScroll;
+  $('#burger').onclick = () => $('#nav').classList.toggle('open');
+}
+
+/* =========================================================
+   ROTEAMENTO (catálogo ↔ perfil)
+   ========================================================= */
+function route(){
+  const id = new URLSearchParams(location.search).get('id');
+  const c = id && Q.com(id);
+  if (c){ $('#catalogView').hidden = true; $('#profileView').hidden = false; renderProfile(c); }
+  else { $('#profileView').hidden = true; $('#catalogView').hidden = false; destroyMiniMap(); }
+  window.scrollTo({ top:0 });
+  document.title = (c ? c.nome + ' | ' : '') + 'Comunidades | Radar Territorial 360°';
+  window._headerUpdate && window._headerUpdate();
+}
+function openProfile(id){
+  const u = new URL(location.href); u.search = ''; u.searchParams.set('id', id);
+  history.pushState(null, '', u); route();
+}
+function openCatalog(){
+  const u = new URL(location.href); u.search = '';
+  history.pushState(null, '', u); route();
+}
+window.addEventListener('popstate', route);
+
+/* =========================================================
+   CATÁLOGO – HERO
+   ========================================================= */
+function renderHero(){
+  const cs = DB.comunidades;
+  $('#kTotal').textContent = cs.length;
+  $('#kByMun').innerHTML = Q.munsComComunidades().map(m => `<span><i style="background:${m.cor}"></i>${esc(m.nome)} · ${Q.comDe(m.id).length}</span>`).join('');
+  $('#kVinc').textContent = cs.filter(c => c.vinculos.length).length;
+  $('#kTl').textContent = cs.reduce((s, c) => s + c.timeline.length, 0);
+  const avg = cs.length ? Math.round(cs.reduce((s, c) => s + Q.completude(c), 0) / cs.length) : 0;
+  $('#kComp').textContent = avg + '%';
+  requestAnimationFrame(() => { $('#kCompBar').style.width = avg + '%'; });
+}
+
+/* =========================================================
+   CATÁLOGO – FILTROS E RESULTADOS
+   ========================================================= */
+const F = { q:'', mun:'', ini:'', tipo:'', view:'cards' };
+function renderFilters(){
+  $('#fMun').innerHTML = `<option value="">Todos os municípios</option>` + Q.munsComComunidades().map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('');
+  const iniIds = [...new Set(DB.atuacoes.filter(a => Q.comDe(a.municipioId).length).map(a => a.iniciativaId))];
+  $('#fIni').innerHTML = `<option value="">Todas as iniciativas</option>` + iniIds.map(id => `<option value="${id}">${esc(Q.ini(id)?.nome || id)}</option>`).join('');
+  const tipos = [...new Set(DB.comunidades.map(c => c.tipo).filter(Boolean))].sort();
+  $('#fTipo').innerHTML = `<option value="">Todos os tipos</option>` + tipos.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('') + `<option value="__none">Tipo a classificar</option>`;
+  $('#fQ').oninput = e => { F.q = e.target.value; renderResults(); };
+  $('#fMun').onchange = e => { F.mun = e.target.value; renderResults(); };
+  $('#fIni').onchange = e => { F.ini = e.target.value; renderResults(); };
+  $('#fTipo').onchange = e => { F.tipo = e.target.value; renderResults(); };
+  $('#vCards').onclick = () => { F.view = 'cards'; $('#vCards').classList.add('on'); $('#vList').classList.remove('on'); renderResults(); };
+  $('#vList').onclick = () => { F.view = 'list'; $('#vList').classList.add('on'); $('#vCards').classList.remove('on'); renderResults(); };
+}
+function filtered(){
+  const q = norm(F.q);
+  return DB.comunidades.filter(c =>
+    (!F.mun || c.municipioId === F.mun) &&
+    (!q || norm(c.nome).includes(q)) &&
+    (!F.ini || c.vinculos.some(v => v.iniciativaId === F.ini)) &&
+    (!F.tipo || (F.tipo === '__none' ? !c.tipo : c.tipo === F.tipo))
+  );
+}
+function renderResults(){
+  const list = filtered();
+  $('#count').textContent = `${list.length} de ${DB.comunidades.length} comunidades`;
+  if (!list.length){
+    $('#results').innerHTML = F.ini
+      ? `<div class="note warn">Nenhuma comunidade tem vínculo confirmado com esta iniciativa ainda. Os vínculos por comunidade precisam ser cadastrados pela equipe.</div>`
+      : `<div class="note">Nenhuma comunidade encontrada com esses filtros.</div>`;
+    return;
+  }
+  if (F.view === 'cards'){
+    $('#results').innerHTML = `<div class="grid">${list.map(cardHtml).join('')}</div>`;
+  } else {
+    $('#results').innerHTML = `<div class="list-wrap"><table class="list">
+      <thead><tr><th>#</th><th>Comunidade</th><th>Município</th><th>Tipo</th><th>Iniciativas confirmadas</th><th>Localização</th><th>Completude</th></tr></thead>
+      <tbody>${list.map(c => { const m = Q.mun(c.municipioId), p = Q.completude(c); return `
+        <tr data-open="${c.id}">
+          <td>${Q.num(c)}</td>
+          <td><span class="name"><i style="background:${m.cor}"></i>${esc(c.nome)}</span></td>
+          <td>${esc(m.nome)}</td>
+          <td>${c.tipo ? esc(c.tipo) : '<span class="pill soft">a classificar</span>'}</td>
+          <td>${c.vinculos.length || '—'}</td>
+          <td>${c.precisao === 'validada' ? '<span class="pill ok">validada</span>' : '<span class="pill soft">aproximada</span>'}</td>
+          <td style="min-width:130px"><div class="comp"><small><span></span><span>${p}%</span></small><div class="bar"><div style="width:${p}%"></div></div></div></td>
+        </tr>`; }).join('')}</tbody></table></div>`;
+  }
+  $('#results').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openProfile(el.dataset.open));
+}
+function cardHtml(c){
+  const m = Q.mun(c.municipioId), foto = c.fotos[0], p = Q.completude(c);
+  return `<button class="card" data-open="${c.id}" style="--c:${m.cor}">
+    <div class="c-img">${foto ? `<img alt="" loading="lazy" src="${esc(foto.url)}">` : ''}<span class="c-num">${Q.num(c)}</span><span class="c-mun">${esc(m.nome)}</span></div>
+    <div class="c-body">
+      <b>${esc(c.nome)}</b>
+      <div class="c-tags">
+        ${c.tipo ? `<span class="pill">${esc(c.tipo)}</span>` : '<span class="pill soft">tipo a classificar</span>'}
+        ${c.vinculos.length ? `<span class="pill ok">${c.vinculos.length} iniciativa${c.vinculos.length > 1 ? 's' : ''}</span>` : ''}
+      </div>
+      <div class="comp"><small><span>Perfil</span><span>${p}%</span></small><div class="bar"><div style="width:${p}%"></div></div></div>
+    </div>
+  </button>`;
+}
+
+/* =========================================================
+   CATÁLOGO – COMPARATIVO
+   ========================================================= */
+const CMP = [];
+function renderCmpPick(){
+  if (!CMP.length) CMP.push(...DB.comunidades.slice(0, 3).map(c => c.id));
+  const opts = sel => `<option value="">— nenhuma —</option>` + Q.munsComComunidades().map(m =>
+    `<optgroup label="${esc(m.nome)}">${Q.comDe(m.id).map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</optgroup>`).join('');
+  $('#cmpPick').innerHTML = [0,1,2].map(i => `<select class="select" data-i="${i}" aria-label="Comunidade ${i+1}">${opts(CMP[i] || '')}</select>`).join('');
+  $('#cmpPick').querySelectorAll('select').forEach(s => s.onchange = () => { CMP[Number(s.dataset.i)] = s.value; renderCmp(); });
+  renderCmp();
+}
+function renderCmp(){
+  const cs = CMP.map(id => id && Q.com(id)).filter(Boolean);
+  if (!cs.length){ $('#cmp').innerHTML = `<tbody><tr><td class="empty">Selecione ao menos uma comunidade.</td></tr></tbody>`; return; }
+  const row = (label, fn) => `<tr><th>${label}</th>${cs.map(c => `<td>${fn(c)}</td>`).join('')}</tr>`;
+  const txt = v => v ? esc(v) : '<span class="empty">a cadastrar</span>';
+  $('#cmp').innerHTML = `
+    <thead><tr><th></th>${cs.map(c => { const m = Q.mun(c.municipioId); return `<th style="border-top:4px solid ${m.cor}"><b>${esc(c.nome)}</b><small>${esc(m.nome)}</small></th>`; }).join('')}</tr></thead>
+    <tbody>
+      ${row('Tipo', c => txt(c.tipo))}
+      ${row('Vocação econômica', c => txt(c.vocacao))}
+      ${row('Iniciativas confirmadas', c => `<span class="big">${c.vinculos.length}</span>${c.vinculos.length ? `<div class="chips">${c.vinculos.map(v => `<span class="chip">${esc(Q.ini(v.iniciativaId)?.nome || v.iniciativaId)}</span>`).join('')}</div>` : ''}`)}
+      ${row('Iniciativas no município', c => `<span class="big">${Q.atuDe(c.municipioId).length}</span>`)}
+      ${row('Registros na linha do tempo', c => `<span class="big">${c.timeline.length}</span>`)}
+      ${row('Principais demandas', c => txt(c.analise.demandas))}
+      ${row('Relacionamento', c => txt(c.analise.relacionamento))}
+      ${row('Localização', c => c.precisao === 'validada' ? '<span class="pill ok">validada</span>' : '<span class="pill soft">aproximada</span>')}
+      ${row('Completude do perfil', c => `<span class="big">${Q.completude(c)}%</span>`)}
+      ${row('', c => `<button class="pill" data-open="${c.id}" style="border:0;cursor:pointer">Abrir perfil →</button>`)}
+    </tbody>`;
+  $('#cmp').querySelectorAll('[data-open]').forEach(b => b.onclick = () => openProfile(b.dataset.open));
+}
+
+/* =========================================================
+   CATÁLOGO – MATRIZ COMUNIDADE × INICIATIVA
+   ========================================================= */
+function renderMatrix(){
+  const muns = Q.munsComComunidades();
+  const iniIds = [...new Set(DB.atuacoes.filter(a => muns.some(m => m.id === a.municipioId)).map(a => a.iniciativaId))];
+  const inis = iniIds.map(Q.ini).filter(Boolean);
+  let body = '';
+  muns.forEach(m => {
+    body += `<tr class="grp"><td colspan="${inis.length + 2}">${esc(m.nome)}</td></tr>`;
+    Q.comDe(m.id).forEach(c => {
+      const conf = new Set(c.vinculos.map(v => v.iniciativaId));
+      const munSet = new Set(Q.atuDe(m.id).map(a => a.iniciativaId));
+      body += `<tr><td class="n" data-open="${c.id}">${Q.num(c)}. ${esc(c.nome)}</td>${inis.map(i =>
+        conf.has(i.id) ? `<td><span class="full" style="background:${m.cor}" title="Confirmada"></span></td>`
+        : munSet.has(i.id) ? `<td><span class="hollow" style="border-color:${m.cor}" title="Presente no município"></span></td>`
+        : '<td></td>').join('')}${conf.size ? `<td class="t">${conf.size}</td>` : '<td class="gap">sem vínculo</td>'}</tr>`;
+    });
+  });
+  $('#mx').innerHTML = `<thead><tr><th style="text-align:left;padding-left:18px">Comunidade</th>${inis.map(i => `<th class="v" title="${esc(i.nome)}"><span>${esc(i.nome)}</span></th>`).join('')}<th>Total</th></tr></thead><tbody>${body}</tbody>`;
+  $('#mx').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openProfile(el.dataset.open));
+}
+
+/* =========================================================
+   PERFIL COMPLETO
+   ========================================================= */
+let miniMap = null;
+function destroyMiniMap(){ if (miniMap){ miniMap.remove(); miniMap = null; } }
+
+function renderProfile(c){
+  const m = Q.mun(c.municipioId), irmas = Q.comDe(m.id), idx = irmas.indexOf(c);
+  const prev = irmas[(idx - 1 + irmas.length) % irmas.length], next = irmas[(idx + 1) % irmas.length];
+  const foto = c.fotos[0], p = Q.completude(c);
+  const coordTxt = c.lat != null ? `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}` : '';
+  const txt = v => v ? `<p class="lead">${esc(v)}</p>` : `<p class="lead empty">A cadastrar pela equipe.</p>`;
+
+  /* O que fazemos aqui */
+  const vincHtml = c.vinculos.length
+    ? `<div class="ini">${c.vinculos.map(v => `
+        <div class="ini-card" style="--c:${m.cor}"><span class="sw"></span>
+          <div><b>${esc(Q.ini(v.iniciativaId)?.nome || v.iniciativaId)}</b>${v.periodo ? `<small>${esc(v.periodo)}</small>` : ''}${v.descricao ? `<p>${esc(v.descricao)}</p>` : ''}</div>
+          ${v.status ? `<span class="st ${esc(v.status)}">${esc(STATUS[v.status] || v.status)}</span>` : ''}
+        </div>`).join('')}</div>`
+    : `<div class="note warn" style="margin-top:16px">Os vínculos entre esta comunidade e as iniciativas ainda não foram confirmados. Em ${esc(m.nome)}, atuamos com:</div>
+       <div class="chips">${Q.atuDe(m.id).map(a => `<span class="chip">${esc(Q.ini(a.iniciativaId)?.nome || '')}${a.qtd ? ` · ${a.qtd}` : ''}</span>`).join('')}</div>`;
+
+  /* Linha do tempo */
+  const tl = [...c.timeline].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  const tlHtml = tl.length
+    ? `<div class="timeline" style="--c:${m.cor}">${tl.map(t => `
+        <div class="tl"><time>${esc(fmtDate(t.data))}</time>${t.tipo ? `<span class="pill">${esc(t.tipo)}</span>` : ''}
+          <b>${esc(t.titulo)}</b>${t.descricao ? `<p>${esc(t.descricao)}</p>` : ''}</div>`).join('')}</div>`
+    : `<p class="lead empty">Nenhum registro ainda. Aqui aparecerão as ações, as reuniões do Diálogo Social e os marcos do relacionamento com a comunidade, em ordem cronológica.</p>`;
+
+  /* Galeria */
+  const galHtml = c.fotos.length
+    ? `<div class="gal">${c.fotos.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img alt="${esc(f.legenda || c.nome)}" loading="lazy" src="${esc(f.url)}">${f.legenda ? `<span>${esc(f.legenda)}</span>` : ''}</a>`).join('')}</div>`
+    : `<div class="gal-empty"><div>＋</div><div>＋</div><div>＋</div></div><p class="lead empty" style="font-size:13px">Fotos da localidade a cadastrar.</p>`;
+
+  /* Vizinhas */
+  const viz = Q.vizinhas(c);
+  const vizHtml = viz.length
+    ? `<div class="near">${viz.map(({ o, d }) => { const om = Q.mun(o.municipioId); return `
+        <button data-open="${o.id}"><i style="background:${om.cor}">${Q.num(o)}</i><b>${esc(o.nome)}</b><small>~${d.toLocaleString('pt-BR', { maximumFractionDigits:1 })} km</small></button>`; }).join('')}</div>
+       <p class="ctx-sub" style="margin-top:10px">Distâncias em linha reta, calculadas a partir de coordenadas aproximadas.</p>`
+    : `<p class="lead empty">Sem coordenadas cadastradas.</p>`;
+
+  const ctx = c.contexto || {};
+  const pop = POP[m.ibge];
+
+  $('#profileView').innerHTML = `
+  <section class="band p-hero fade" style="--c:${m.cor}">
+    <button class="back" id="btnBack">← Todas as comunidades</button>
+    <div class="p-cover">
+      <div class="p-photo" style="--c:${m.cor}">
+        ${foto ? `<img alt="${esc(foto.legenda || c.nome)}" src="${esc(foto.url)}">` : '<span class="ph-note">FOTO DE CAPA A CADASTRAR</span>'}
+        <div class="shade"></div>
+        <div class="t"><span class="tag">${esc(m.nome)}</span><h1>${esc(c.nome)}</h1></div>
+      </div>
+      <div class="p-map"><div id="miniMap"></div><a class="open" href="${CONFIG.PAGE_TERRITORIOS}?comunidade=${encodeURIComponent(c.id)}">Ver no mapa de Territórios ↗</a></div>
+    </div>
+  </section>
+
+  <div class="facts fade">
+    <div class="fact"><span>Município</span><b>${esc(m.nome)}</b></div>
+    <div class="fact"><span>Tipo</span><b>${c.tipo ? esc(c.tipo) : '<span class="empty" style="font-weight:500">a classificar</span>'}</b></div>
+    <div class="fact"><span>Localização</span><b>${c.precisao === 'validada' ? '✓ Validada' : '◌ Aproximada'}</b></div>
+    <div class="fact"><span>Iniciativas confirmadas</span><b>${c.vinculos.length}</b></div>
+    <div class="fact"><span>Atualizado em</span><b>${c.atualizadoEm ? esc(c.atualizadoEm) : '—'}</b></div>
+    <div class="fact"><span>Completude do perfil</span><b>${p}%</b><div class="bar"><div style="width:${p}%"></div></div></div>
+  </div>
+
+  <div class="p-body fade">
+    <div class="main">
+      <div class="blk"><h3>Sobre a localidade</h3>${txt(c.resumo)}
+        <div class="kv">
+          <div><b>Características</b><p>${c.caracteristicas ? esc(c.caracteristicas) : '<span class="empty">a cadastrar</span>'}</p></div>
+          <div><b>Vocação econômica</b><p>${c.vocacao ? esc(c.vocacao) : '<span class="empty">a cadastrar</span>'}</p></div>
+        </div>
+      </div>
+      <div class="blk"><h3>O que fazemos aqui <small>${c.vinculos.length} confirmada${c.vinculos.length === 1 ? '' : 's'}</small></h3>${vincHtml}</div>
+      <div class="blk"><h3>Linha do tempo do relacionamento <small>${tl.length} registro${tl.length === 1 ? '' : 's'}</small></h3>${tlHtml}</div>
+      <div class="blk"><h3>Leitura social</h3>
+        <div class="kv">${ANALISE_CAMPOS.map(([k, l]) => `<div><b>${l}</b><p>${c.analise[k] ? esc(c.analise[k]) : '<span class="empty">a cadastrar</span>'}</p></div>`).join('')}</div>
+      </div>
+      <div class="blk"><h3>Galeria <small>${c.fotos.length} foto${c.fotos.length === 1 ? '' : 's'}</small></h3>${galHtml}</div>
+    </div>
+
+    <aside class="side">
+      <div class="blk"><h3>Contexto social</h3>
+        <div class="ctx-big">${ctx.populacao ? fmt(ctx.populacao) : '—'}</div>
+        <div class="ctx-sub">${ctx.populacao ? 'habitantes na comunidade' + (ctx.fonte ? ' · ' + esc(ctx.fonte) : '') : 'população da comunidade a cadastrar'}</div>
+        <div class="ctx-big" style="font-size:22px">${pop ? fmt(pop) : '—'}</div>
+        <div class="ctx-sub">habitantes em ${esc(m.nome)} · IBGE, Censo 2022</div>
+        ${ctx.observacoes ? `<p class="lead" style="font-size:13px">${esc(ctx.observacoes)}</p>` : ''}
+      </div>
+      <div class="blk"><h3>Comunidades vizinhas</h3>${vizHtml}</div>
+      <div class="blk"><h3>Ações</h3>
+        <div class="actions">
+          <a class="main" href="${CONFIG.PAGE_TERRITORIOS}?comunidade=${encodeURIComponent(c.id)}">Ver no mapa <span>↗</span></a>
+          <button id="btnLink">Copiar link do perfil <span>⧉</span></button>
+          ${coordTxt ? `<button id="btnCoord">Copiar coordenadas <span>📍</span></button>` : ''}
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="pn">
+    <button data-open="${prev.id}"><small>← Anterior</small><b>${esc(prev.nome)}</b></button>
+    <button data-open="${next.id}"><small>Próxima →</small><b>${esc(next.nome)}</b></button>
+  </div>`;
+
+  $('#btnBack').onclick = openCatalog;
+  $('#btnLink').onclick = () => copy(location.href, 'Link do perfil copiado');
+  if (coordTxt) $('#btnCoord').onclick = () => copy(coordTxt, 'Coordenadas copiadas');
+  $('#profileView').querySelectorAll('[data-open]').forEach(b => b.onclick = () => openProfile(b.dataset.open));
+  buildMiniMap(c, m);
+}
+
+async function buildMiniMap(c, m){
+  destroyMiniMap();
+  if (c.lat == null) return;
+  miniMap = L.map('miniMap', { zoomControl:false, scrollWheelZoom:false, attributionControl:true }).setView([c.lat, c.lng], 13);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19, attribution:'© OpenStreetMap · © CARTO' }).addTo(miniMap);
+  L.control.zoom({ position:'topright' }).addTo(miniMap);
+  Q.vizinhas(c, 6).forEach(({ o }) => {
+    const om = Q.mun(o.municipioId);
+    L.marker([o.lat, o.lng], { icon: L.divIcon({ className:'', html:`<div class="mini-dot" style="--c:${om.cor}"></div>`, iconSize:[10,10], iconAnchor:[5,5] }) })
+      .addTo(miniMap).bindTooltip(o.nome, { direction:'top' }).on('click', () => openProfile(o.id));
+  });
+  L.marker([c.lat, c.lng], { icon: L.divIcon({ className:'', html:`<div class="mini-pin" style="--c:${m.cor}"></div>`, iconSize:[26,26], iconAnchor:[13,26] }), zIndexOffset:1000 })
+    .addTo(miniMap).bindTooltip(c.nome, { direction:'top', offset:[0,-26], permanent:true });
+  const mapRef = miniMap;
+  try{
+    const r = await fetch(CONFIG.IBGE_MALHA(m.ibge));
+    if (r.ok && mapRef === miniMap){
+      L.geoJSON(await r.json(), { style:{ color:m.cor, weight:2, fillColor:m.cor, fillOpacity:.06, dashArray:'4 4' }, interactive:false }).addTo(miniMap);
+    }
+  }catch(e){ console.warn('Limite IBGE indisponível no mini mapa', e); }
+}
+
+/* =========================================================
+   INICIALIZAÇÃO
+   ========================================================= */
+(async function start(){
+  initHeader();
+  DB = await loadData();
+  renderHero(); renderFilters(); renderResults(); renderCmpPick(); renderMatrix();
+  route();
+  await loadPopulation();
+  if (!$('#profileView').hidden){ const c = Q.com(new URLSearchParams(location.search).get('id')); if (c) renderProfile(c); }
+})();
+</script>
+</body>
+</html>
