@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backstage | Radar Territorial 360°</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#414141">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="radar.css">
+<style>
+/* =========================================================
+   ESTILOS PRÓPRIOS DO BACKSTAGE (o restante vem do radar.css)
+   ========================================================= */
+.bs-main{padding-top:var(--rt-header-h)}
+.bs-banner{display:flex;gap:12px;align-items:flex-start;margin-top:18px;max-width:900px}
+.bs-banner b{color:var(--rt-warn)}
+
+/* editor: lista | mapa | painel */
+.bs-editor{display:grid;grid-template-columns:320px minmax(0,1fr) 370px;height:calc(100vh - var(--rt-header-h) - var(--rt-subnav-h));min-height:640px;border-top:1px solid var(--rt-line);border-bottom:1px solid var(--rt-line);background:var(--rt-white)}
+.bs-col{display:flex;flex-direction:column;min-height:0;min-width:0}
+.bs-col--list{border-right:1px solid var(--rt-line)}
+.bs-col--panel{border-left:1px solid var(--rt-line)}
+.bs-col__head{flex:none;padding:18px 18px 14px;border-bottom:1px solid var(--rt-line-2)}
+.bs-col__body{flex:1;overflow-y:auto;padding:10px 12px 16px;scrollbar-width:thin}
+.bs-col__head .rt-search{max-width:none;min-width:0;width:100%;margin-top:12px}
+.bs-filters{display:flex;gap:6px;margin-top:10px}
+.bs-filters .rt-select{flex:1;max-width:none;height:36px;font-size:12px;padding:0 10px}
+.bs-progress{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px}
+.bs-progress strong{font:800 22px var(--rt-font-title);letter-spacing:-.02em}
+.bs-progress .rt-bar{margin-top:8px}
+
+.bs-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:var(--rt-r-md);padding:9px 10px;margin-bottom:2px;transition:background .15s,border-color .15s}
+.bs-item:hover{background:var(--rt-line-2)}
+.bs-item.is-active{background:var(--rt-brand-soft);border-color:#ffd3c4}
+.bs-item__txt{flex:1;min-width:0}
+.bs-item__txt b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bs-item__txt small{font-size:11px;color:var(--rt-muted)}
+.bs-changed{width:7px;height:7px;border-radius:50%;background:var(--rt-brand);flex:none}
+.bs-group{font-size:var(--rt-fs-label);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--rt-muted);padding:12px 10px 6px}
+
+/* mapa */
+.bs-map{position:relative;min-width:0}
+.bs-map .rt-map__canvas{background:#e3e7e8}
+.bs-place-hint{position:absolute;z-index:640;left:50%;top:16px;transform:translateX(-50%);background:var(--rt-dark);color:#fff;font-size:12.5px;font-weight:600;padding:9px 14px;border-radius:var(--rt-r-pill);box-shadow:var(--rt-shadow-lg);white-space:nowrap}
+.bs-map.is-placing .leaflet-container{cursor:crosshair}
+
+/* painel de edição */
+.bs-empty{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:28px 22px;color:var(--rt-ink-2);font-size:13.5px;line-height:1.7}
+.bs-empty strong{font:800 20px var(--rt-font-title);color:var(--rt-ink)}
+.bs-edit{padding:20px 20px 24px}
+.bs-edit h2{font-size:24px;font-weight:800;letter-spacing:-.03em;margin:10px 0 6px}
+.bs-field{margin-top:18px}
+.bs-field label{display:block;margin-bottom:6px}
+.bs-input{width:100%;height:42px;padding:0 14px;border:1px solid var(--rt-line);border-radius:var(--rt-r-md);background:var(--rt-white);font-size:13.5px;outline:0;transition:border-color .2s}
+.bs-input:focus{border-color:var(--rt-brand)}
+.bs-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bs-paste{display:flex;gap:6px}
+.bs-paste .bs-input{flex:1}
+.bs-msg{font-size:12px;margin-top:6px;min-height:18px}
+.bs-msg.is-err{color:#c0392b}
+.bs-msg.is-ok{color:var(--rt-ok)}
+.bs-check{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:10px 12px;border-radius:var(--rt-r-md);margin-top:14px}
+.bs-check.is-ok{background:var(--rt-ok-bg);color:var(--rt-ok)}
+.bs-check.is-warn{background:var(--rt-warn-bg);color:var(--rt-warn)}
+.bs-check.is-neutral{background:var(--rt-line-2);color:var(--rt-ink-2)}
+.bs-actions{display:grid;gap:8px;margin-top:18px}
+.bs-actions .rt-btn{width:100%}
+.bs-validate{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:14px;border:1px solid var(--rt-line);border-radius:var(--rt-r-md)}
+.bs-validate b{display:block;font-size:13px}
+.bs-validate small{font-size:11.5px;color:var(--rt-muted)}
+.bs-switch{position:relative;width:46px;height:26px;border:0;border-radius:var(--rt-r-pill);background:#d3d6d9;flex:none;transition:background .2s}
+.bs-switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.bs-switch[aria-checked="true"]{background:var(--rt-ok)}
+.bs-switch[aria-checked="true"]::after{transform:translateX(20px)}
+.bs-meta{display:grid;gap:6px;margin-top:18px;font-size:12px;color:var(--rt-ink-2)}
+.bs-meta div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rt-line-2);padding-bottom:6px}
+.bs-meta span{color:var(--rt-muted)}
+
+/* exportação */
+.bs-code{width:100%;min-height:300px;resize:vertical;border:1px solid var(--rt-line);border-radius:var(--rt-r-md);padding:14px 16px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--rt-ink);background:#fbfbfa;white-space:pre;overflow:auto}
+.bs-steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.bs-steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:12px;font-size:13.5px;line-height:1.65;color:var(--rt-ink-2)}
+.bs-steps li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--rt-dark);color:#fff;font:800 12px var(--rt-font-title)}
+.bs-steps code{background:var(--rt-line-2);padding:1px 6px;border-radius:5px;font-size:12px}
+
+@media (max-width:1180px){
+  .bs-editor{grid-template-columns:280px minmax(0,1fr);height:auto}
+  .bs-col--list{height:calc(100vh - var(--rt-header-h) - var(--rt-subnav-h));min-height:560px}
+  .bs-map{height:calc(100vh - var(--rt-header-h) - var(--rt-subnav-h));min-height:560px}
+  .bs-col--panel{grid-column:1 / -1;border-left:0;border-top:1px solid var(--rt-line)}
+}
+@media (max-width:760px){
+  .bs-editor{grid-template-columns:1fr}
+  .bs-col--list{height:360px;min-height:0;border-right:0;border-bottom:1px solid var(--rt-line)}
+  .bs-map{height:60vh;min-height:380px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= CABEÇALHO ================= -->
+<header class="rt-header" id="header">
+  <a class="rt-brand" href="index.html" aria-label="Radar Territorial 360° – início">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ffa31a"/><stop offset=".5" stop-color="#ff4d1f"/><stop offset="1" stop-color="#e8186d"/></linearGradient></defs>
+      <circle cx="20" cy="20" r="18" fill="none" stroke="url(#g)" stroke-width="2.4"/>
+      <circle cx="20" cy="20" r="10" fill="none" stroke="url(#g)" stroke-width="2" opacity=".6"/>
+      <path d="M20 20 L35 11" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="20" cy="20" r="3" fill="#ff4d1f"/>
+    </svg>
+    <span><b>Radar 360°</b><small>ARCELORMITTAL PECÉM</small></span>
+  </a>
+  <nav class="rt-nav" id="nav" aria-label="Navegação principal">
+    <a href="index.html">Início</a>
+    <a href="territorios.html">Territórios</a>
+    <a href="iniciativas.html">Iniciativas</a>
+    <a href="indicadores.html">Indicadores</a>
+  </nav>
+  <div class="rt-header__actions">
+    <a class="rt-btn rt-btn--dark rt-btn--sm" href="backstage.html" aria-current="page">● Backstage</a>
+    <button class="rt-burger" id="burger" aria-label="Abrir menu">☰</button>
+  </div>
+</header>
+
+<main class="bs-main">
+  <!-- ================= MENU DA PÁGINA ================= -->
+  <nav class="rt-subnav" id="subnav" aria-label="Seções do backstage">
+    <span class="rt-subnav__title">Backstage</span>
+    <a href="#editor" class="is-active">Editor de localizações</a>
+    <a href="#exportar">Exportar dados</a>
+    <a href="#como-usar">Como publicar</a>
+  </nav>
+
+  <!-- ================= TÍTULO ================= -->
+  <section class="rt-pagehead">
+    <div class="rt-pagehead__row">
+      <div>
+        <span class="rt-eyebrow">Backstage · Equipe de Comunicação</span>
+        <h1>Editor de localizações</h1>
+        <p class="rt-lead">Posicione cada comunidade no ponto exato do mapa e marque como validada. As correções passam a valer em todo o site depois de publicadas.</p>
+      </div>
+      <div class="rt-toolbar" style="margin:0">
+        <button class="rt-btn rt-btn--outline rt-btn--sm" id="btnUndoAll">Descartar todas as alterações</button>
+        <a class="rt-btn rt-btn--primary rt-btn--sm" href="#exportar">Exportar dados ↓</a>
+      </div>
+    </div>
+    <div class="rt-note rt-note--warn bs-banner">
+      <span>⚠</span>
+      <span><b>Fase 1 · edição local.</b> Nada é gravado no site automaticamente. Suas alterações ficam salvas neste navegador até você exportar e colar os dados no GitHub. O login da equipe e o salvamento direto no Google Sheets entram na fase 2.</span>
+    </div>
+  </section>
+
+  <!-- ================= EDITOR ================= -->
+  <section class="bs-editor" id="editor" aria-label="Editor de localizações">
+    <!-- lista -->
+    <div class="bs-col bs-col--list">
+      <div class="bs-col__head">
+        <div class="bs-progress"><span class="rt-label">Localizações validadas</span><strong id="progTxt">–</strong></div>
+        <div class="rt-bar"><div id="progBar" style="--rt-c:var(--rt-ok)"></div></div>
+        <label class="rt-search"><span aria-hidden="true">⌕</span><input id="fQ" type="search" placeholder="Buscar comunidade" aria-label="Buscar comunidade"></label>
+        <div class="bs-filters">
+          <select class="rt-select" id="fMun" aria-label="Município"></select>
+          <select class="rt-select" id="fStatus" aria-label="Situação">
+            <option value="">Todas</option>
+            <option value="aproximada">Aproximadas</option>
+            <option value="validada">Validadas</option>
+            <option value="alterada">Alteradas agora</option>
+          </select>
+        </div>
+      </div>
+      <div class="bs-col__body" id="list"></div>
+    </div>
+
+    <!-- mapa -->
+    <div class="bs-map" id="mapBox">
+      <div class="rt-map__canvas" id="map"></div>
+      <div class="bs-place-hint" id="placeHint" hidden>Clique no mapa para posicionar · Esc para cancelar</div>
+      <div class="rt-map__tools">
+        <button class="rt-map__tool is-active" id="btnSat">Satélite</button>
+        <button class="rt-map__tool" id="btnMapa">Mapa</button>
+        <button class="rt-map__tool is-active" id="btnLimites">Limites</button>
+      </div>
+      <div class="rt-map__legend">
+        <span class="rt-label">Legenda</span>
+        <div><span class="rt-dot" style="--rt-c:var(--rt-dark);box-shadow:0 0 0 2px var(--rt-brand)"></span>Sede ArcelorMittal Pecém</div>
+        <div id="legendMun"></div>
+        <div class="rt-map__status" id="mapStatus"><i></i><span>Carregando limites IBGE…</span></div>
+      </div>
+      <div class="rt-zoom">
+        <button id="zIn" aria-label="Aproximar">+</button>
+        <button id="zOut" aria-label="Afastar">−</button>
+        <button class="rt-zoom__home" id="zHome" aria-label="Visão geral">⤢</button>
+      </div>
+    </div>
+
+    <!-- painel -->
+    <aside class="bs-col bs-col--panel" aria-live="polite">
+      <div class="bs-col__body" id="panel" style="padding:0"></div>
+    </aside>
+  </section>
+
+  <!-- ================= EXPORTAR ================= -->
+  <section class="rt-section" id="exportar">
+    <div class="rt-section__head">
+      <div><span class="rt-eyebrow">Exportar</span><h2>Dados prontos para publicar.</h2></div>
+      <p>O bloco abaixo é atualizado automaticamente a cada alteração. Copie e substitua a lista de comunidades nos arquivos do site.</p>
+    </div>
+    <div class="rt-grid rt-grid--main-side">
+      <div class="rt-panel">
+        <div class="rt-panel__head">
+          <div><h3>Lista de comunidades</h3><p id="expInfo">–</p></div>
+          <div class="rt-tabs" id="expFormat">
+            <button class="is-active" data-f="js">Código do site</button>
+            <button data-f="json">JSON</button>
+            <button data-f="csv">CSV</button>
+          </div>
+        </div>
+        <textarea class="bs-code" id="expCode" readonly spellcheck="false" aria-label="Dados exportados"></textarea>
+        <div class="rt-toolbar" style="margin:14px 0 0">
+          <button class="rt-btn rt-btn--primary" id="btnCopy">Copiar</button>
+          <button class="rt-btn rt-btn--outline" id="btnDownload">Baixar arquivo</button>
+        </div>
+      </div>
+      <div class="rt-panel" id="como-usar">
+        <div class="rt-panel__head"><div><h3>Como publicar</h3><p>Enquanto o arquivo único de dados não existe</p></div></div>
+        <ol class="bs-steps">
+          <li><span>Clique em <b>Copiar</b> com a aba <b>Código do site</b> selecionada.</span></li>
+          <li><span>No GitHub, abra o arquivo da página e clique no lápis (<b>Edit</b>).</span></li>
+          <li><span>Localize o bloco que começa em <code>comunidades: [</code> e termina no <code>]</code> correspondente.</span></li>
+          <li><span>Selecione o bloco inteiro, cole o conteúdo copiado no lugar e clique em <b>Commit changes</b>.</span></li>
+          <li><span>Repita nas páginas que têm mapa de comunidades. Com o <code>radar-data.js</code>, isso passa a ser feito em um arquivo só.</span></li>
+        </ol>
+        <div class="rt-note" style="margin-top:18px">As alterações ficam guardadas neste navegador mesmo se você fechar a página. Use <b>Descartar todas as alterações</b> para voltar aos dados originais.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="rt-footer">
+  <span><b>Radar Territorial 360°</b> · Backstage · Gerência de Comunicação &amp; Relações Institucionais</span>
+  <span id="sourceInfo">Fonte: base local</span>
+</footer>
+<div class="rt-toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Quando existir, o arquivo único de dados é lido automaticamente.
+     Enquanto não existir, o navegador só registra um aviso no console e a página usa a base abaixo. -->
+<script src="radar-data.js"></script>
+<script>
+'use strict';
+/* =========================================================
+   CONFIGURAÇÃO
+   ========================================================= */
+const CONFIG = {
+  IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=intermediaria`,
+  STORAGE_KEY: 'radar360.backstage.localizacoes.v1',
+  SEDE: { nome:'ArcelorMittal Pecém', lat:-3.577063, lng:-38.845188, plusCode:'C5F3+5W' }
+};
+
+/* =========================================================
+   BASE PADRÃO (mesma das páginas atuais)
+   ========================================================= */
+const DEFAULT_DATA = {
+  municipios: [
+    { id:'sao-goncalo', ibge:'2312403', nome:'São Gonçalo do Amarante', cor:'#ff4d1f' },
+    { id:'caucaia',     ibge:'2303709', nome:'Caucaia',                 cor:'#e8186d' },
+    { id:'fortaleza',   ibge:'2304400', nome:'Fortaleza',               cor:'#8a2be2' },
+    { id:'paracuru',    ibge:'2310209', nome:'Paracuru',                cor:'#ffa31a' }
+  ],
+  comunidades: [
+    { id:'acende-candeia', nome:'Acende Candeia', municipioId:'sao-goncalo', lat:-3.598, lng:-38.842 },
+    { id:'bolso', nome:'Bolso', municipioId:'sao-goncalo', lat:-3.585, lng:-38.868 },
+    { id:'lagoa-das-cobras', nome:'Lagoa das Cobras', municipioId:'sao-goncalo', lat:-3.572, lng:-38.948 },
+    { id:'parada', nome:'Parada', municipioId:'sao-goncalo', lat:-3.632, lng:-38.893 },
+    { id:'nova-vida', nome:'Parada / Reassentamento Nova Vida', municipioId:'sao-goncalo', lat:-3.618, lng:-38.878 },
+    { id:'paul-caraubas', nome:'Paul / Caraúbas', municipioId:'sao-goncalo', lat:-3.655, lng:-38.862 },
+    { id:'pecem', nome:'Pecém', municipioId:'sao-goncalo', lat:-3.545, lng:-38.832 },
+    { id:'sede-sga', nome:'Sede', municipioId:'sao-goncalo', lat:-3.607, lng:-38.968 },
+    { id:'siupe', nome:'Siupé', municipioId:'sao-goncalo', lat:-3.553, lng:-38.880 },
+    { id:'taiba', nome:'Taíba', municipioId:'sao-goncalo', lat:-3.508, lng:-38.915 },
+    { id:'varjota', nome:'Varjota', municipioId:'sao-goncalo', lat:-3.525, lng:-38.952 },
+    { id:'angicos', nome:'Angicos', municipioId:'caucaia', lat:-3.662, lng:-38.832 },
+    { id:'caraubas-cau', nome:'Caraúbas', municipioId:'caucaia', lat:-3.700, lng:-38.782 },
+    { id:'catuana', nome:'Catuana', municipioId:'caucaia', lat:-3.668, lng:-38.915 },
+    { id:'cauhipe', nome:'Cauhipe (BR 222)', municipioId:'caucaia', lat:-3.728, lng:-38.852 },
+    { id:'cumbuco', nome:'Cumbuco', municipioId:'caucaia', lat:-3.627, lng:-38.727 },
+    { id:'matoes', nome:'Matões', municipioId:'caucaia', lat:-3.705, lng:-38.812 },
+    { id:'planalto-cauipe', nome:'Planalto Cauípe', municipioId:'caucaia', lat:-3.640, lng:-38.800 },
+    { id:'primavera', nome:'Primavera', municipioId:'caucaia', lat:-3.700, lng:-38.735 },
+    { id:'sao-jose', nome:'São José', municipioId:'caucaia', lat:-3.682, lng:-38.762 },
+    { id:'tabuleiro-grande', nome:'Tabuleiro Grande', municipioId:'caucaia', lat:-3.690, lng:-38.700 }
+  ]
+};
+
+/* =========================================================
+   UTILITÁRIOS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const r6 = n => Math.round(Number(n) * 1e6) / 1e6;
+const fmtCoord = n => Number(n).toFixed(6);
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('is-visible'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-visible'), 2400); }
+async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar automaticamente. Selecione o texto e use Ctrl+C.'); } }
+function km(a, b){
+  const R = 6371, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const fmtKm = d => d < 1 ? `${Math.round(d * 1000)} m` : `${d.toLocaleString('pt-BR', { maximumFractionDigits:1 })} km`;
+
+/* =========================================================
+   PLUS CODE (Open Location Code): códigos completos e curtos
+   ========================================================= */
+const OLC = {
+  A:'23456789CFGHJMPQRVWX',
+  RES:[20, 1, .05, .0025, .000125],
+  encode(lat, lng){
+    let la = Math.min(Math.max(lat, -90), 89.9999999) + 90, lo = ((lng + 180) % 360 + 360) % 360, code = '';
+    for (let i = 0; i < 5; i++){
+      const dLa = Math.floor(la / OLC.RES[i]), dLo = Math.floor(lo / OLC.RES[i]);
+      la -= dLa * OLC.RES[i]; lo -= dLo * OLC.RES[i];
+      code += OLC.A[dLa] + OLC.A[dLo];
+      if (i === 3) code += '+';
+    }
+    return code;
+  },
+  decode(code){
+    const c = code.replace('+', '').toUpperCase().slice(0, 10);
+    let lat = -90, lng = -180, res = 20;
+    for (let i = 0; i < c.length; i += 2){
+      res = OLC.RES[i / 2];
+      lat += OLC.A.indexOf(c[i]) * res;
+      if (c[i + 1]) lng += OLC.A.indexOf(c[i + 1]) * res;
+    }
+    return { lat: lat + res / 2, lng: lng + res / 2 };
+  },
+  /* recupera código curto (ex.: C5F3+5W) a partir de uma referência próxima */
+  recover(short, refLat, refLng){
+    const sep = short.indexOf('+');
+    if (sep >= 8) return OLC.decode(short);
+    const pad = 8 - sep, res = Math.pow(20, 2 - pad / 2), half = res / 2;
+    const full = OLC.encode(refLat, refLng).replace('+', '').slice(0, pad) + short.replace('+', '');
+    const p = OLC.decode(full.slice(0, 8) + '+' + full.slice(8));
+    if (refLat + half < p.lat && p.lat - res >= -90) p.lat -= res; else if (refLat - half > p.lat && p.lat + res <= 90) p.lat += res;
+    if (refLng + half < p.lng) p.lng -= res; else if (refLng - half > p.lng) p.lng += res;
+    return p;
+  }
+};
+
+/* =========================================================
+   LEITURA DE COORDENADAS COLADAS
+   Aceita: "-3.57, -38.84" · "-3,57 -38,84" · Plus Code completo ou curto
+           · link do Google Maps (com @lat,lng ou ?q=lat,lng)
+   ========================================================= */
+function parseLocation(text, ref){
+  const t = String(text || '').trim();
+  if (!t) return { error:'Cole coordenadas, um Plus Code ou um link do Google Maps.' };
+  const at = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/?:q|query|ll=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (at) return check(+at[1], +at[2], 'link do Google Maps');
+  const pc = t.toUpperCase().match(/\b([23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{0,3})\b/);
+  if (pc){
+    const p = OLC.recover(pc[1], ref.lat, ref.lng);
+    return check(p.lat, p.lng, 'Plus Code');
+  }
+  const nums = t.replace(/(\d),(\d)/g, '$1.$2').match(/-?\d+(?:\.\d+)?/g);
+  if (nums && nums.length >= 2) return check(+nums[0], +nums[1], 'coordenadas');
+  return { error:'Formato não reconhecido. Exemplos: -3.5770, -38.8451 · C5F3+5W · link do Google Maps.' };
+
+  function check(lat, lng, origem){
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return { error:'Coordenadas fora do intervalo válido.' };
+    if (Math.abs(lat - ref.lat) > 1.5 || Math.abs(lng - ref.lng) > 1.5) return { error:'O ponto ficou muito longe da região do Radar. Confira se latitude e longitude não estão invertidas.' };
+    return { lat:r6(lat), lng:r6(lng), origem };
+  }
+}
+
+/* =========================================================
+   PONTO DENTRO DO MUNICÍPIO (limites IBGE)
+   ========================================================= */
+function inRing(lat, lng, ring){
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function inGeo(lat, lng, geo){
+  const feats = geo.type === 'FeatureCollection' ? geo.features : [geo];
+  return feats.some(f => {
+    const g = f.geometry || f;
+    if (g.type === 'Polygon') return inRing(lat, lng, g.coordinates[0]);
+    if (g.type === 'MultiPolygon') return g.coordinates.some(p => inRing(lat, lng, p[0]));
+    return false;
+  });
+}
+
+/* =========================================================
+   ESTADO
+   ========================================================= */
+let BASE, ORIGINAL = {}, WORK = {}, selected = null, placing = false;
+const GEO = {};
+function loadState(){
+  const src = (window.RADAR_DATA && Array.isArray(window.RADAR_DATA.comunidades)) ? window.RADAR_DATA : DEFAULT_DATA;
+  $('#sourceInfo').textContent = src === DEFAULT_DATA ? 'Fonte: base local do backstage' : 'Fonte: radar-data.js';
+  BASE = {
+    municipios: (src.municipios || DEFAULT_DATA.municipios).map(m => ({ ...m, cor: (DEFAULT_DATA.municipios.find(d => d.id === m.id) || m).cor })),
+    comunidades: src.comunidades.map(c => ({ id:c.id, nome:c.nome, municipioId:c.municipioId, lat:c.lat ?? null, lng:c.lng ?? null, precisao:c.precisao || 'aproximada' }))
+  };
+  BASE.comunidades.forEach(c => { ORIGINAL[c.id] = { lat:c.lat, lng:c.lng, precisao:c.precisao }; WORK[c.id] = { ...ORIGINAL[c.id] }; });
+  try{
+    const saved = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY) || 'null');
+    if (saved && saved.itens){
+      let n = 0;
+      Object.entries(saved.itens).forEach(([id, v]) => { if (WORK[id]){ WORK[id] = { ...WORK[id], ...v }; n++; } });
+      if (n) setTimeout(() => toast(`${countChanged()} alteração(ões) recuperada(s) deste navegador`), 600);
+    }
+  }catch(e){ console.warn('Rascunho inválido ignorado', e); }
+}
+function save(){
+  const itens = {};
+  BASE.comunidades.forEach(c => { if (isChanged(c.id)) itens[c.id] = WORK[c.id]; });
+  try{ localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify({ salvoEm:new Date().toISOString(), itens })); }catch(e){ console.warn('Não foi possível salvar o rascunho', e); }
+}
+const Q = {
+  mun: id => BASE.municipios.find(m => m.id === id),
+  com: id => BASE.comunidades.find(c => c.id === id),
+  num: c => BASE.comunidades.filter(x => x.municipioId === c.municipioId).indexOf(c) + 1
+};
+function isChanged(id){ const a = ORIGINAL[id], b = WORK[id]; return a.lat !== b.lat || a.lng !== b.lng || a.precisao !== b.precisao; }
+function countChanged(){ return BASE.comunidades.filter(c => isChanged(c.id)).length; }
+
+/* =========================================================
+   MAPA
+   ========================================================= */
+let map, layerSat, layerMapa, layerLimites, markers = {}, hqMarker;
+function pinIcon(c, active){
+  const m = Q.mun(c.municipioId);
+  return L.divIcon({ className:'', html:`<div class="rt-pin${active ? ' is-active' : ''}" style="--rt-c:${m.cor}"><span>${Q.num(c)}</span></div>`, iconSize:[26, 26], iconAnchor:[13, 26] });
+}
+function initMap(){
+  map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true }).setView([CONFIG.SEDE.lat, CONFIG.SEDE.lng], 11);
+  layerSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Imagens © Esri' }).addTo(map);
+  layerMapa = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19, attribution:'© OpenStreetMap · © CARTO' });
+  layerLimites = L.layerGroup().addTo(map);
+
+  /* sede ArcelorMittal Pecém */
+  hqMarker = L.marker([CONFIG.SEDE.lat, CONFIG.SEDE.lng], {
+    icon: L.divIcon({ className:'', html:`<div class="rt-hq"><div class="rt-hq__core"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 21V10l5 3V10l5 3V6l8 4v11z"/></svg></div></div>`, iconSize:[44, 44], iconAnchor:[22, 22] }),
+    zIndexOffset:2000, interactive:true, keyboard:false
+  }).addTo(map).bindTooltip(CONFIG.SEDE.nome, { direction:'top', offset:[0, -22], className:'rt-hq-label', permanent:true });
+
+  BASE.comunidades.forEach(c => {
+    const w = WORK[c.id];
+    if (w.lat == null) return;
+    const mk = L.marker([w.lat, w.lng], { icon:pinIcon(c, false), draggable:true, autoPan:true, riseOnHover:true }).addTo(map);
+    mk.bindTooltip(c.nome, { direction:'top', offset:[0, -28], className:'rt-tip' });
+    mk.on('click', () => select(c.id));
+    mk.on('dragstart', () => select(c.id, { noFly:true }));
+    mk.on('dragend', e => { const p = e.target.getLatLng(); setPos(c.id, p.lat, p.lng, 'arrastado no mapa'); });
+    markers[c.id] = mk;
+  });
+
+  map.on('click', e => { if (placing && selected){ setPos(selected, e.latlng.lat, e.latlng.lng, 'clique no mapa'); setPlacing(false); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && placing) setPlacing(false); });
+
+  $('#zIn').onclick = () => map.zoomIn();
+  $('#zOut').onclick = () => map.zoomOut();
+  $('#zHome').onclick = fitAll;
+  $('#btnSat').onclick = () => setBase(true);
+  $('#btnMapa').onclick = () => setBase(false);
+  $('#btnLimites').onclick = () => {
+    const on = map.hasLayer(layerLimites);
+    on ? map.removeLayer(layerLimites) : layerLimites.addTo(map);
+    $('#btnLimites').classList.toggle('is-active', !on);
+  };
+  $('#legendMun').outerHTML = BASE.municipios.map(m => `<div><span class="rt-dot" style="--rt-c:${m.cor}"></span>${esc(m.nome)}</div>`).join('');
+  fitAll();
+}
+function setBase(sat){
+  if (sat){ map.removeLayer(layerMapa); layerSat.addTo(map); } else { map.removeLayer(layerSat); layerMapa.addTo(map); }
+  layerSat.bringToBack(); layerMapa.bringToBack();
+  $('#btnSat').classList.toggle('is-active', sat); $('#btnMapa').classList.toggle('is-active', !sat);
+}
+function fitAll(){
+  const pts = BASE.comunidades.map(c => WORK[c.id]).filter(w => w.lat != null).map(w => [w.lat, w.lng]);
+  pts.push([CONFIG.SEDE.lat, CONFIG.SEDE.lng]);
+  map.flyToBounds(L.latLngBounds(pts), { padding:[60, 60], duration:.8 });
+}
+async function loadLimits(){
+  const res = await Promise.allSettled(BASE.municipios.map(async m => {
+    const r = await fetch(CONFIG.IBGE_MALHA(m.ibge)); if (!r.ok) throw new Error(m.nome); return { m, geo: await r.json() };
+  }));
+  let ok = 0;
+  res.forEach(r => {
+    if (r.status !== 'fulfilled') return;
+    ok++;
+    const { m, geo } = r.value;
+    GEO[m.id] = geo;
+    L.geoJSON(geo, { interactive:false, style:{ color:m.cor, weight:2.5, fillColor:m.cor, fillOpacity:.06, dashArray:'6 5' } }).addTo(layerLimites);
+  });
+  const st = $('#mapStatus');
+  st.className = 'rt-map__status ' + (ok === BASE.municipios.length ? 'is-ok' : 'is-warn');
+  st.querySelector('span').textContent = ok === BASE.municipios.length ? 'Limites IBGE carregados' : `Limites IBGE: ${ok}/${BASE.municipios.length}`;
+  renderPanel();
+}
+
+/* =========================================================
+   AÇÕES DE EDIÇÃO
+   ========================================================= */
+function setPos(id, lat, lng, origem){
+  const w = WORK[id];
+  w.lat = r6(lat); w.lng = r6(lng);
+  w.origem = origem; w.editadoEm = new Date().toLocaleString('pt-BR');
+  const c = Q.com(id);
+  if (markers[id]) markers[id].setLatLng([w.lat, w.lng]);
+  else {
+    const mk = L.marker([w.lat, w.lng], { icon:pinIcon(c, true), draggable:true, autoPan:true }).addTo(map);
+    mk.on('click', () => select(id));
+    mk.on('dragend', e => { const p = e.target.getLatLng(); setPos(id, p.lat, p.lng, 'arrastado no mapa'); });
+    markers[id] = mk;
+  }
+  save(); renderAll();
+  toast(`${c.nome}: posição atualizada`);
+}
+function setPrecisao(id, valor){
+  WORK[id].precisao = valor;
+  save(); renderAll();
+  toast(valor === 'validada' ? 'Localização marcada como validada' : 'Localização marcada como aproximada');
+}
+function undo(id){
+  WORK[id] = { ...ORIGINAL[id] };
+  const w = WORK[id];
+  if (markers[id] && w.lat != null) markers[id].setLatLng([w.lat, w.lng]);
+  save(); renderAll();
+  toast('Alterações desta comunidade descartadas');
+}
+function undoAll(){
+  const n = countChanged();
+  if (!n){ toast('Não há alterações para descartar'); return; }
+  if (!confirm(`Descartar ${n} alteração(ões) e voltar aos dados originais?`)) return;
+  BASE.comunidades.forEach(c => { WORK[c.id] = { ...ORIGINAL[c.id] }; const w = WORK[c.id]; if (markers[c.id] && w.lat != null) markers[c.id].setLatLng([w.lat, w.lng]); });
+  localStorage.removeItem(CONFIG.STORAGE_KEY);
+  renderAll(); toast('Todas as alterações foram descartadas');
+}
+function setPlacing(on){
+  placing = on && !!selected;
+  $('#placeHint').hidden = !placing;
+  $('#mapBox').classList.toggle('is-placing', placing);
+  const b = $('#btnPlace'); if (b) b.textContent = placing ? 'Cancelar posicionamento' : '⌖ Posicionar com um clique no mapa';
+}
+function select(id, opts = {}){
+  selected = id;
+  setPlacing(false);
+  const w = WORK[id];
+  if (!opts.noFly && w.lat != null) map.flyTo([w.lat, w.lng], Math.max(map.getZoom(), 16), { duration:.9 });
+  renderAll();
+  const el = document.querySelector(`.bs-item[data-id="${id}"]`);
+  if (el) el.scrollIntoView({ block:'nearest' });
+}
+
+/* =========================================================
+   RENDERIZAÇÃO
+   ========================================================= */
+function renderProgress(){
+  const total = BASE.comunidades.length, ok = BASE.comunidades.filter(c => WORK[c.id].precisao === 'validada').length;
+  $('#progTxt').textContent = `${ok} de ${total}`;
+  $('#progBar').style.width = (total ? ok / total * 100 : 0) + '%';
+}
+function renderFilters(){
+  $('#fMun').innerHTML = `<option value="">Todos os municípios</option>` + BASE.municipios.filter(m => BASE.comunidades.some(c => c.municipioId === m.id)).map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('');
+  ['#fQ', '#fMun', '#fStatus'].forEach(s => $(s).addEventListener(s === '#fQ' ? 'input' : 'change', renderList));
+}
+function renderList(){
+  const q = norm($('#fQ').value), fm = $('#fMun').value, fs = $('#fStatus').value;
+  const list = BASE.comunidades.filter(c => {
+    const w = WORK[c.id];
+    return (!q || norm(c.nome).includes(q)) && (!fm || c.municipioId === fm) &&
+      (!fs || (fs === 'alterada' ? isChanged(c.id) : w.precisao === fs));
+  });
+  if (!list.length){ $('#list').innerHTML = `<div class="rt-note" style="margin:8px">Nenhuma comunidade encontrada.</div>`; return; }
+  let html = '';
+  BASE.municipios.forEach(m => {
+    const items = list.filter(c => c.municipioId === m.id);
+    if (!items.length) return;
+    html += `<div class="bs-group">${esc(m.nome)}</div>`;
+    html += items.map(c => {
+      const w = WORK[c.id], val = w.precisao === 'validada';
+      return `<button class="bs-item ${selected === c.id ? 'is-active' : ''}" data-id="${c.id}">
+        <span class="rt-num" style="--rt-c:${m.cor}">${Q.num(c)}</span>
+        <span class="bs-item__txt"><b>${esc(c.nome)}</b><small>${w.lat != null ? `${fmtCoord(w.lat)}, ${fmtCoord(w.lng)}` : 'sem coordenadas'}</small></span>
+        ${isChanged(c.id) ? '<span class="bs-changed" title="Alterada nesta sessão"></span>' : ''}
+        <span class="rt-pill ${val ? 'rt-pill--ok' : 'rt-pill--warn'}">${val ? '✓' : '◌'}</span>
+      </button>`;
+    }).join('');
+  });
+  $('#list').innerHTML = html;
+  $('#list').querySelectorAll('[data-id]').forEach(b => b.onclick = () => select(b.dataset.id));
+}
+function renderMarkers(){
+  BASE.comunidades.forEach(c => { if (markers[c.id]){ markers[c.id].setIcon(pinIcon(c, selected === c.id)); markers[c.id].setZIndexOffset(selected === c.id ? 1500 : 0); } });
+}
+function renderPanel(){
+  const p = $('#panel');
+  if (!selected){
+    p.innerHTML = `<div class="bs-empty">
+      <span class="rt-eyebrow">Como funciona</span>
+      <strong>Selecione uma comunidade</strong>
+      <span>Escolha na lista ou clique em um pino. Depois você pode:</span>
+      <ul style="margin:0;padding-left:18px">
+        <li><b>arrastar o pino</b> até o ponto certo;</li>
+        <li><b>clicar no mapa</b> para posicionar;</li>
+        <li><b>colar coordenadas, Plus Code ou link do Google Maps</b>.</li>
+      </ul>
+      <span>Use a vista de satélite para conferir. Quando o ponto estiver correto, marque como <b>validada</b>.</span>
+    </div>`;
+    return;
+  }
+  const c = Q.com(selected), m = Q.mun(c.municipioId), w = WORK[c.id], val = w.precisao === 'validada';
+  const has = w.lat != null;
+  let check = `<div class="bs-check is-neutral">◌ Limites do município ainda não carregados.</div>`;
+  if (has && GEO[m.id]){
+    check = inGeo(w.lat, w.lng, GEO[m.id])
+      ? `<div class="bs-check is-ok">✓ O ponto está dentro de ${esc(m.nome)}.</div>`
+      : `<div class="bs-check is-warn">⚠ O ponto está fora dos limites de ${esc(m.nome)} (IBGE). Confira a posição.</div>`;
+  }
+  const dist = has ? fmtKm(km(w, CONFIG.SEDE)) : '—';
+  const orig = ORIGINAL[c.id];
+  p.innerHTML = `<div class="bs-edit rt-fade">
+    <span class="rt-pill rt-pill--color" style="--rt-c:${m.cor}">${esc(m.nome)}</span>
+    <h2>${esc(c.nome)}</h2>
+    <span class="rt-pill ${val ? 'rt-pill--ok' : 'rt-pill--warn'}">${val ? '✓ Localização validada' : '◌ Localização aproximada'}</span>
+    ${isChanged(c.id) ? '<span class="rt-pill rt-pill--outline" style="margin-left:4px">● alterada</span>' : ''}
+
+    <div class="bs-field">
+      <label class="rt-label">Colar localização</label>
+      <div class="bs-paste">
+        <input class="bs-input" id="inPaste" placeholder="-3.5770, -38.8451 · C5F3+5W · link do Maps" autocomplete="off">
+        <button class="rt-btn rt-btn--dark rt-btn--sm" id="btnApply" style="height:42px">Aplicar</button>
+      </div>
+      <div class="bs-msg" id="pasteMsg"></div>
+    </div>
+
+    <div class="bs-field">
+      <label class="rt-label">Coordenadas atuais</label>
+      <div class="bs-row">
+        <input class="bs-input" id="inLat" inputmode="decimal" aria-label="Latitude" value="${has ? fmtCoord(w.lat) : ''}" placeholder="Latitude">
+        <input class="bs-input" id="inLng" inputmode="decimal" aria-label="Longitude" value="${has ? fmtCoord(w.lng) : ''}" placeholder="Longitude">
+      </div>
+      <div class="bs-msg" id="coordMsg"></div>
+    </div>
+
+    ${check}
+
+    <div class="bs-actions">
+      <button class="rt-btn rt-btn--outline" id="btnPlace">⌖ Posicionar com um clique no mapa</button>
+      <button class="rt-btn rt-btn--outline" id="btnCenter">Usar o centro do mapa</button>
+      <button class="rt-btn rt-btn--outline" id="btnGo" ${has ? '' : 'disabled'}>Ir até o ponto</button>
+    </div>
+
+    <div class="bs-validate">
+      <div><b>Localização validada</b><small>Confirma que o ponto foi conferido pela equipe</small></div>
+      <button class="bs-switch" id="swVal" role="switch" aria-checked="${val}" aria-label="Localização validada"></button>
+    </div>
+
+    <div class="bs-meta">
+      <div><span>Distância da sede</span><b>${dist}</b></div>
+      <div><span>Plus Code</span><b>${has ? OLC.encode(w.lat, w.lng) : '—'}</b></div>
+      <div><span>Original</span><b>${orig.lat != null ? `${fmtCoord(orig.lat)}, ${fmtCoord(orig.lng)}` : '—'}</b></div>
+      ${w.editadoEm ? `<div><span>Última edição</span><b>${esc(w.editadoEm)} · ${esc(w.origem || '')}</b></div>` : ''}
+    </div>
+
+    <div class="bs-actions">
+      ${has ? `<a class="rt-btn rt-btn--outline rt-btn--sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${w.lat},${w.lng}">Conferir no Google Maps ↗</a>` : ''}
+      ${isChanged(c.id) ? `<button class="rt-btn rt-btn--outline rt-btn--sm" id="btnUndo">Descartar alterações desta comunidade</button>` : ''}
+    </div>
+  </div>`;
+
+  const apply = () => {
+    const r = parseLocation($('#inPaste').value, has ? w : CONFIG.SEDE), msg = $('#pasteMsg');
+    if (r.error){ msg.className = 'bs-msg is-err'; msg.textContent = r.error; return; }
+    setPos(c.id, r.lat, r.lng, r.origem);
+    map.flyTo([r.lat, r.lng], 17, { duration:.9 });
+  };
+  $('#btnApply').onclick = apply;
+  $('#inPaste').onkeydown = e => { if (e.key === 'Enter') apply(); };
+  const coordChange = () => {
+    const la = parseFloat($('#inLat').value.replace(',', '.')), lo = parseFloat($('#inLng').value.replace(',', '.'));
+    const r = parseLocation(`${la}, ${lo}`, CONFIG.SEDE), msg = $('#coordMsg');
+    if (isNaN(la) || isNaN(lo) || r.error){ msg.className = 'bs-msg is-err'; msg.textContent = r.error || 'Informe latitude e longitude numéricas.'; return; }
+    setPos(c.id, r.lat, r.lng, 'digitado');
+    map.flyTo([r.lat, r.lng], Math.max(map.getZoom(), 16), { duration:.8 });
+  };
+  $('#inLat').onchange = coordChange; $('#inLng').onchange = coordChange;
+  $('#btnPlace').onclick = () => setPlacing(!placing);
+  $('#btnCenter').onclick = () => { const ct = map.getCenter(); setPos(c.id, ct.lat, ct.lng, 'centro do mapa'); };
+  $('#btnGo').onclick = () => { if (has) map.flyTo([w.lat, w.lng], 17, { duration:.9 }); };
+  $('#swVal').onclick = () => setPrecisao(c.id, val ? 'aproximada' : 'validada');
+  if ($('#btnUndo')) $('#btnUndo').onclick = () => undo(c.id);
+  setPlacing(placing);
+}
+
+/* =========================================================
+   EXPORTAÇÃO
+   ========================================================= */
+let expFormat = 'js';
+function rows(){ return BASE.comunidades.map(c => ({ ...c, ...WORK[c.id] })); }
+function q(s){ return `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`; }
+function buildExport(){
+  const list = rows();
+  if (expFormat === 'json'){
+    return JSON.stringify(list.map(c => ({ id:c.id, nome:c.nome, municipioId:c.municipioId, lat:c.lat, lng:c.lng, precisao:c.precisao })), null, 2);
+  }
+  if (expFormat === 'csv'){
+    const head = ['id', 'nome', 'municipioId', 'municipio', 'lat', 'lng', 'precisao', 'plusCode'];
+    const lines = list.map(c => [c.id, c.nome, c.municipioId, Q.mun(c.municipioId)?.nome || '', c.lat ?? '', c.lng ?? '', c.precisao, c.lat != null ? OLC.encode(c.lat, c.lng) : '']
+      .map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+    return [head.join(';'), ...lines].join('\r\n');
+  }
+  let out = `comunidades: [\n`;
+  BASE.municipios.forEach(m => {
+    const items = list.filter(c => c.municipioId === m.id);
+    if (!items.length) return;
+    out += `    // ${m.nome}\n`;
+    items.forEach(c => {
+      out += `    { id:${q(c.id)}, nome:${q(c.nome)}, municipioId:${q(c.municipioId)}, lat:${c.lat == null ? 'null' : fmtCoord(c.lat)}, lng:${c.lng == null ? 'null' : fmtCoord(c.lng)}, precisao:${q(c.precisao)} },\n`;
+    });
+  });
+  out = out.replace(/,\n$/, '\n') + `  ]`;
+  return out;
+}
+function renderExport(){
+  const n = countChanged(), ok = BASE.comunidades.filter(c => WORK[c.id].precisao === 'validada').length;
+  $('#expInfo').textContent = `${BASE.comunidades.length} comunidades · ${ok} validadas · ${n} alterada(s) nesta sessão`;
+  $('#expCode').value = buildExport();
+}
+function initExport(){
+  $('#expFormat').querySelectorAll('button').forEach(b => b.onclick = () => {
+    expFormat = b.dataset.f;
+    $('#expFormat').querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
+    renderExport();
+  });
+  $('#btnCopy').onclick = () => copy($('#expCode').value, 'Dados copiados');
+  $('#btnDownload').onclick = () => {
+    const ext = { js:'txt', json:'json', csv:'csv' }[expFormat];
+    const type = { js:'text/plain', json:'application/json', csv:'text/csv' }[expFormat];
+    const body = (expFormat === 'csv' ? '\ufeff' : '') + $('#expCode').value;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([body], { type:type + ';charset=utf-8' }));
+    a.download = `radar-360-comunidades-${new Date().toISOString().slice(0, 10)}.${ext}`;
+    document.body.append(a); a.click(); a.remove();
+    toast('Arquivo baixado');
+  };
+  $('#btnUndoAll').onclick = undoAll;
+}
+
+/* =========================================================
+   CABEÇALHO E MENU DA PÁGINA
+   ========================================================= */
+function initNav(){
+  $('#burger').onclick = () => $('#nav').classList.toggle('is-open');
+  const links = [...document.querySelectorAll('#subnav a')];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) links.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id));
+  }), { rootMargin:'-40% 0px -55% 0px' });
+  ['editor', 'exportar'].forEach(id => io.observe(document.getElementById(id)));
+}
+window.addEventListener('beforeunload', e => { if (countChanged()){ e.preventDefault(); e.returnValue = ''; } });
+
+/* =========================================================
+   INICIALIZAÇÃO
+   ========================================================= */
+function renderAll(){ renderProgress(); renderList(); renderMarkers(); renderPanel(); renderExport(); }
+(function start(){
+  initNav();
+  loadState();
+  renderFilters();
+  initMap();
+  initExport();
+  const pre = new URLSearchParams(location.search).get('comunidade');
+  if (pre && Q.com(pre)) select(pre); else renderAll();
+  loadLimits();
+})();
+</script>
+</body>
+</html>
