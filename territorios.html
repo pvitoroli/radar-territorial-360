@@ -4,325 +4,432 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Territórios | Radar Territorial 360°</title>
-<meta name="theme-color" content="#0f1620">
+<meta name="description" content="Municípios e comunidades onde a ArcelorMittal Pecém atua.">
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<!-- ?v= força o navegador e a Vercel a buscarem a versão nova do CSS -->
+<link rel="stylesheet" href="radar.css?v=20261209">
 <style>
-/* ============ TOKENS (iguais ao index) ============ */
-:root{
-  --ink:#141a22; --ink-2:#4a5664; --muted:#8a95a1; --line:#e6e9ec;
-  --paper:#f7f7f5; --night:#0f1620; --orange:#f04a24; --amber:#f39a26;
-  --grad:linear-gradient(110deg,#f39a26 0%,#f04a24 30%,#c42a6e 65%,#6b2d97 100%);
-  --radius:18px; --shadow:0 24px 60px rgba(15,22,32,.14); --pad:clamp(20px,5vw,88px);
-  font-family:'DM Sans',system-ui,sans-serif; color:var(--ink);
-}
-*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--paper);-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none} button,input,select{font:inherit;color:inherit} button{cursor:pointer}
-:focus-visible{outline:3px solid #ff9b7d;outline-offset:3px;border-radius:6px}
-h1,h2,h3,h4{font-family:Manrope,sans-serif;margin:0}
-.eyebrow{font-size:11px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--orange)}
-.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* =========================================================
+   ESTILOS PRÓPRIOS DA PÁGINA TERRITÓRIOS
+   Componentes críticos (mapa, véu, pinos, guia, perfil) ficam
+   AQUI, para não dependerem de cache do radar.css.
+   ========================================================= */
 
-/* ============ CABEÇALHO ============ */
-.header{position:fixed;inset:0 0 auto 0;z-index:1000;height:74px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);transition:background .35s,box-shadow .35s,color .35s;color:#fff}
-.header.solid{background:rgba(255,255,255,.92);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--line);color:var(--ink)}
-.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:34px;height:34px}
-.brand-name{font-family:Manrope;font-weight:800;font-size:16px;letter-spacing:-.02em;line-height:1}
-.brand-name small{display:block;font:600 9px 'DM Sans';letter-spacing:.24em;opacity:.65;margin-top:5px}
-.nav{display:flex;gap:clamp(14px,2.2vw,36px);align-items:center}
-.nav a{font-size:13px;font-weight:500;opacity:.78;position:relative;padding:6px 0}
-.nav a:hover,.nav a.active{opacity:1}
-.nav a.active::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;border-radius:2px;background:var(--orange)}
-.header-actions{display:flex;gap:10px;align-items:center}
-.btn-ghost{border:1px solid rgba(255,255,255,.4);border-radius:40px;padding:9px 16px;font-size:12px;font-weight:700}
-.header.solid .btn-ghost{border-color:var(--line)}
-.burger{display:none;background:none;border:0;font-size:22px}
+/* ---------- título da página (claro e compacto) ---------- */
+.tr-head{padding:calc(68px + 40px) var(--rt-pad,48px) 28px;background:#f6f6f5}
+.tr-head__row{display:flex;justify-content:space-between;align-items:end;gap:32px;flex-wrap:wrap}
+.tr-head h1{font:800 clamp(28px,2.8vw,40px) Manrope,sans-serif;letter-spacing:-.035em;line-height:1.08;margin:12px 0 10px}
+.tr-head p{font-size:14px;line-height:1.7;color:#555b63;max-width:560px;margin:0}
+.tr-stats{display:flex}
+.tr-stats div{padding:0 22px;border-left:1px solid #e7e8ea}
+.tr-stats div:first-child{padding-left:0;border-left:0}
+.tr-stats strong{display:block;font:800 28px Manrope,sans-serif;letter-spacing:-.03em;line-height:1}
+.tr-stats span{display:block;font-size:11.5px;color:#8b9198;margin-top:6px}
+.tr-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:22px}
 
-/* ============ HERO ============ */
-.hero{background:radial-gradient(1100px 500px at 80% 0%,#2a1a33 0%,var(--night) 65%);color:#fff;padding:128px var(--pad) 40px;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(circle at 75% 20%,#000,transparent 70%)}
-.hero-row{position:relative;display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap}
-.hero h1{font-size:clamp(40px,5.4vw,84px);letter-spacing:-.045em;line-height:.98;margin:18px 0 16px}
-.hero p{color:#b9c3ce;max-width:560px;line-height:1.7;margin:0;font-size:15px}
-.hero-stats{display:flex;gap:0}
-.hs{padding:0 26px;border-left:1px solid rgba(255,255,255,.14)}.hs:first-child{border:0;padding-left:0}
-.hs strong{display:block;font:800 36px Manrope;letter-spacing:-.03em}.hs span{font-size:11.5px;color:#93a0ad}
-.tabs{position:relative;display:flex;gap:8px;margin-top:34px;flex-wrap:wrap}
-.tab{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#dfe5eb;border-radius:40px;padding:10px 16px;font-size:13px;font-weight:600;display:inline-flex;gap:9px;align-items:center;transition:.2s}
-.tab i{width:9px;height:9px;border-radius:50%}
-.tab:hover{background:rgba(255,255,255,.1)}
-.tab.active{background:#fff;color:var(--ink);border-color:#fff}
+/* ---------- mapa ---------- */
+.tr-map{position:relative;height:calc(100vh - 68px);min-height:640px;background:#e3e7e8;border-top:1px solid #e7e8ea;border-bottom:1px solid #e7e8ea;overflow:hidden}
+/* camadas: mapa z1 · véu z500 · painel esquerdo z600 · ferramentas z650 · ficha z700 */
+.tr-mapbox{position:absolute;inset:0}
+.tr-canvas{position:absolute;inset:0;z-index:1;isolation:isolate}
+.tr-veil{position:absolute;inset:0;z-index:500;pointer-events:none;background:
+  linear-gradient(90deg,rgba(247,247,245,.97) 0%,rgba(247,247,245,.90) 16%,rgba(247,247,245,.62) 28%,rgba(247,247,245,.22) 40%,rgba(247,247,245,0) 50%),
+  linear-gradient(180deg,rgba(247,247,245,.55) 0%,rgba(247,247,245,0) 14%),
+  linear-gradient(0deg,rgba(247,247,245,.65) 0%,rgba(247,247,245,0) 16%)}
+.tr-map .rt-map__tools{z-index:650}
+.tr-map .rt-zoom{z-index:650}
+.tr-map .rt-map__card{z-index:700}
+.leaflet-container{font-family:'DM Sans',system-ui,sans-serif}
 
-/* ============ EXPLORADOR (mapa + painel) ============ */
-.explorer{display:grid;grid-template-columns:1fr 460px;height:calc(100vh - 74px);min-height:680px;background:#fff;border-bottom:1px solid var(--line)}
-.map-wrap{position:relative;min-width:0}
-#map{position:absolute;inset:0;background:#dfe6e8}
-.leaflet-container{font-family:'DM Sans',sans-serif}
-.map-tools{position:absolute;z-index:500;top:18px;right:18px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.tool{background:#fff;border:1px solid var(--line);border-radius:11px;height:38px;padding:0 13px;font-size:12px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.07)}
-.tool.on{background:var(--night);color:#fff;border-color:var(--night)}
-.legend{position:absolute;z-index:500;left:18px;bottom:18px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-radius:14px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.08);font-size:11.5px;max-width:280px}
-.legend b{display:block;font-size:10px;letter-spacing:.18em;color:var(--muted);margin-bottom:8px}
-.legend div{display:flex;gap:8px;align-items:center;margin:5px 0}
-.legend i{width:10px;height:10px;border-radius:50%;flex:none}
-.legend .warn{color:#a8651a;margin-top:10px;line-height:1.5;font-size:10.5px}
-.map-status{position:absolute;z-index:500;left:18px;top:18px;background:rgba(255,255,255,.94);border-radius:30px;padding:8px 14px;font-size:11px;color:var(--ink-2);display:flex;gap:8px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.07)}
-.map-status i{width:7px;height:7px;border-radius:50%;background:#c9ced3}
-.map-status.ok i{background:#2bb673}.map-status.warn i{background:var(--amber)}
-.map-label{background:transparent;border:0;box-shadow:none;color:#fff;font:800 13px Manrope;text-shadow:0 1px 8px rgba(0,0,0,.6)}
-.map-label::before{display:none}
+/* painel esquerdo: busca + municípios + legenda */
+.tr-side{position:absolute;z-index:600;top:24px;left:var(--rt-pad,48px);bottom:24px;width:320px;display:flex;flex-direction:column;gap:14px;pointer-events:none}
+.tr-side > *{pointer-events:auto}
+.tr-search{position:relative;flex:none}
+.tr-search__box{display:flex;align-items:center;gap:10px;height:46px;padding:0 8px 0 16px;background:#fff;border:1px solid #e7e8ea;border-radius:999px;box-shadow:0 2px 6px rgba(20,20,20,.05),0 14px 34px rgba(20,20,20,.10);transition:border-color .2s,box-shadow .2s}
+.tr-search__box:focus-within{border-color:#cfd3d7;box-shadow:0 0 0 4px rgba(255,77,31,.08),0 14px 34px rgba(20,20,20,.10)}
+.tr-search__box > span{color:#8b9198;font-size:16px}
+.tr-search__box input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13.5px}
+.tr-search__clear{width:28px;height:28px;border:0;border-radius:50%;background:#f1f2f3;color:#555b63;font-size:15px;line-height:1}
+.tr-results{position:absolute;top:52px;left:0;right:0;z-index:2;max-height:330px;overflow-y:auto;padding:6px;background:#fff;border:1px solid #e7e8ea;border-radius:14px;box-shadow:0 2px 6px rgba(20,20,20,.05),0 18px 44px rgba(20,20,20,.14)}
+.tr-results__label{display:block;padding:8px 10px 4px;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#a9aeb4}
+.tr-results button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:9px;padding:9px 10px;font-size:13px;color:#1f2328}
+.tr-results button:hover,.tr-results button.is-active{background:#fff1ec}
+.tr-results small{margin-left:auto;font-size:11px;color:#8b9198;white-space:nowrap}
+.tr-results mark{background:none;color:#ff4d1f;font-weight:700}
+.tr-results__empty{padding:12px 10px;font-size:12.5px;color:#8b9198}
+.tr-side h2{font:800 clamp(24px,2.2vw,30px) Manrope,sans-serif;letter-spacing:-.035em;line-height:1.1;margin:6px 0 0}
+.tr-tlist{display:grid;gap:6px;overflow-y:auto;scrollbar-width:thin;padding-right:2px}
+.tr-t{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid #e7e8ea;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:12px;padding:11px 14px;transition:background .2s,border-color .2s,box-shadow .25s,transform .25s cubic-bezier(.2,.7,.2,1)}
+.tr-t:hover{transform:translateX(3px);border-color:#d6d9dc}
+.tr-t.is-active{background:#fff;border-color:transparent;box-shadow:0 2px 6px rgba(20,20,20,.05),0 18px 44px rgba(20,20,20,.12)}
+.tr-t b{flex:1;font-size:13.5px;font-weight:600}
+.tr-t small{font-size:11px;color:#8b9198}
+.tr-legend{margin-top:auto;display:grid;gap:7px;font-size:12px;color:#555b63}
+.tr-legend span{display:flex;align-items:center;gap:8px}
+.tr-legend .hq{width:12px;height:12px;border-radius:50%;background:#414141;border:2.5px solid #ff4d1f;flex:none}
+.tr-legend .pin{width:11px;height:11px;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:#8b9198;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25);flex:none}
 
 /* pinos das comunidades */
-.c-pin{width:28px;height:28px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:2.5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.35);display:grid;place-items:center;transition:transform .25s,opacity .25s,filter .25s}
-.c-pin span{transform:rotate(45deg);color:#fff;font:800 11px Manrope}
-.c-pin:hover{transform:rotate(-45deg) scale(1.18)}
-.c-pin.dim{opacity:.28;filter:grayscale(.6)}
-.c-pin.sel{transform:rotate(-45deg) scale(1.4);box-shadow:0 0 0 6px rgba(255,255,255,.7),0 10px 24px rgba(0,0,0,.4)}
-.c-tip{font:700 12px 'DM Sans';border-radius:8px;border:0;box-shadow:0 6px 18px rgba(0,0,0,.15)}
-.coord-pop .leaflet-popup-content{font-size:12px;margin:12px 14px}
-.coord-pop code{display:block;font-size:12.5px;background:#f3f4f5;padding:6px 8px;border-radius:6px;margin:6px 0}
-.coord-pop button{border:0;background:var(--night);color:#fff;border-radius:8px;padding:7px 10px;font-size:11.5px;font-weight:700}
+.tr-pin{width:26px;height:26px;border-radius:50% 50% 50% 3px;transform:rotate(-45deg);background:var(--c);border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.3);display:grid;place-items:center;transition:transform .2s,opacity .2s,filter .2s}
+.tr-pin span{transform:rotate(45deg);color:#fff;font:800 10.5px Manrope,sans-serif}
+.tr-pin:hover{transform:rotate(-45deg) scale(1.15)}
+.tr-pin.is-dim{opacity:.3;filter:grayscale(.6)}
+.tr-pin.is-active{transform:rotate(-45deg) scale(1.35);box-shadow:0 0 0 5px rgba(255,255,255,.8),0 8px 20px rgba(0,0,0,.35)}
 
-/* painel lateral */
-.panel{overflow-y:auto;border-left:1px solid var(--line);background:#fff;position:relative}
-.panel-inner{padding:28px 30px 40px;animation:fadeIn .45s ease}
-@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.crumbs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:18px}
-.crumbs button{background:none;border:0;padding:0;color:var(--muted);font-weight:600}
-.crumbs button:hover{color:var(--orange)}
-.crumbs b{color:var(--ink);font-weight:700}
-.p-title{font-size:30px;letter-spacing:-.035em;line-height:1.08;margin:10px 0 8px}
-.p-bar{height:4px;width:56px;border-radius:4px;margin:10px 0 16px}
-.p-text{font-size:13.5px;color:var(--ink-2);line-height:1.75;margin:0 0 20px}
-.kpis{display:grid;grid-template-columns:repeat(2,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:22px}
-.kpi{padding:15px 16px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.kpi:nth-child(-n+2){border-top:0}.kpi:nth-child(odd){border-left:0}
-.kpi strong{display:block;font:800 24px Manrope;letter-spacing:-.03em}
-.kpi span{font-size:10.5px;color:var(--muted);line-height:1.4;display:block;margin-top:2px}
-.kpi small{font-size:9.5px;color:#a7b0b9}
-.ptabs{display:flex;gap:4px;background:#f3f4f5;padding:4px;border-radius:12px;margin:6px 0 18px}
-.ptab{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 6px;font-size:12px;font-weight:700;color:var(--ink-2)}
-.ptab.active{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.block-title{font-size:10px;font-weight:700;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin:22px 0 10px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:11.5px;padding:7px 10px;border-radius:30px;background:#f3f4f5;display:inline-flex;gap:6px;align-items:center}
-.chip em{font-style:normal;font-weight:800;color:var(--orange)}
-.note{font-size:12px;color:var(--muted);background:#f6f7f8;border-radius:10px;padding:11px 13px;line-height:1.6}
-.note.warn{background:#fff6ea;color:#8a5a17}
-.m-card{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:15px;margin-bottom:8px;transition:transform .2s,box-shadow .2s}
-.m-card:hover{transform:translateX(4px);box-shadow:0 10px 26px rgba(0,0,0,.07)}
-.m-card .sw{width:6px;align-self:stretch;border-radius:4px}
-.m-card div{flex:1}.m-card b{display:block;font-size:14.5px}
-.m-card small{font-size:11.5px;color:var(--muted)}
-.m-card .go{color:var(--muted)}
-.c-row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:transparent;border-radius:12px;padding:10px 10px;transition:background .2s}
-.c-row:hover{background:#fff3ee}
-.c-num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 11px Manrope;flex:none}
-.c-row b{flex:1;font-size:13.5px;font-weight:600}
-.c-row small{font-size:10.5px;color:var(--muted)}
-.fields{display:grid;gap:10px}
-.field{border:1px solid var(--line);border-radius:12px;padding:13px 14px}
-.field b{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.field p{margin:0;font-size:13px;line-height:1.65;color:var(--ink)}
-.field p.empty{color:#a7b0b9;font-style:italic}
+/* ficha (estrutura base: .rt-map__card do radar.css) */
+.tr-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tr-crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#8b9198}
+.tr-crumbs button{border:0;background:none;padding:0;color:#8b9198;font-weight:600}
+.tr-crumbs button:hover{color:#ff4d1f}
+.tr-resumo{font-size:13px;color:#555b63;line-height:1.65;margin-bottom:16px}
+.tr-kpis{display:grid;grid-template-columns:repeat(2,1fr);border:1px solid #e7e8ea;border-radius:12px;margin-bottom:18px;overflow:hidden}
+.tr-kpis div{padding:12px 14px;border-left:1px solid #e7e8ea;border-top:1px solid #e7e8ea}
+.tr-kpis div:nth-child(odd){border-left:0}
+.tr-kpis div:nth-child(-n+2){border-top:0}
+.tr-kpis strong{display:block;font:800 21px Manrope,sans-serif;letter-spacing:-.03em;line-height:1}
+.tr-kpis span{display:block;font-size:10.5px;color:#8b9198;margin-top:6px;line-height:1.35}
+.tr-sub{display:flex;align-items:center;gap:7px}
+.tr-empty{color:#a9aeb4;font-style:italic}
+.tr-photo{height:150px;border-radius:12px;overflow:hidden;margin-bottom:14px;background:#eceef0}
+.tr-photo img{width:100%;height:100%;object-fit:cover}
+.tr-card-tabs{margin-bottom:14px}
 
-/* galeria */
-.gallery{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/10;background:var(--night);margin-bottom:20px}
-.gallery img{width:100%;height:100%;object-fit:cover;display:block}
-.gallery .ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;color:#fff;background:radial-gradient(circle at 80% 20%,var(--c,#f04a24) 0%,transparent 60%),linear-gradient(160deg,#1b2633,#0f1620)}
-.gallery .ph::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1px,transparent 1px);background-size:18px 18px;opacity:.5}
-.gallery .ph span{position:relative;font-size:10px;letter-spacing:.2em;opacity:.7}
-.gallery .ph b{position:relative;font:800 22px Manrope;letter-spacing:-.02em;margin-top:6px}
-.g-nav{position:absolute;bottom:12px;right:12px;display:flex;gap:6px}
-.g-nav button{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:14px}
-.g-cap{position:absolute;left:12px;bottom:12px;background:rgba(15,22,32,.7);color:#fff;font-size:11px;padding:6px 10px;border-radius:20px}
-.tag{display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:700;padding:6px 10px;border-radius:30px;color:#fff}
-.badge{display:inline-flex;gap:6px;align-items:center;font-size:10.5px;font-weight:700;padding:5px 9px;border-radius:30px;background:#fff6ea;color:#8a5a17;margin-left:6px}
-.badge.ok{background:#e9f8f0;color:#1d7a4b}
-.coord{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--ink-2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
-.coord button,.pn button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 11px;font-size:11.5px;font-weight:700}
-.pn{display:flex;justify-content:space-between;gap:8px;margin-top:24px}
-.pn button{flex:1}
+/* ---------- catálogo ---------- */
+.tr-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tr-ccard{display:flex;flex-direction:column;background:#fff;border:1px solid #e7e8ea;border-radius:16px;overflow:hidden;text-align:left;padding:0;transition:border-color .2s,box-shadow .25s,transform .25s cubic-bezier(.2,.7,.2,1)}
+.tr-ccard:hover{transform:translateY(-3px);border-color:#d6d9dc;box-shadow:0 1px 2px rgba(20,20,20,.04),0 10px 26px rgba(20,20,20,.07)}
+.tr-ccard__img{position:relative;height:124px;background:radial-gradient(circle at 88% 12%,var(--c) 0%,transparent 62%),linear-gradient(160deg,#4a4a4a,#383838)}
+.tr-ccard__img::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:16px 16px}
+.tr-ccard__img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tr-ccard__num{position:absolute;left:14px;bottom:12px;width:28px;height:28px;border-radius:50%;background:var(--c);border:2px solid #fff;color:#fff;font:800 11px Manrope,sans-serif;display:grid;place-items:center}
+.tr-ccard__mun{position:absolute;right:12px;top:12px;font-size:10.5px;font-weight:700;color:#fff;background:rgba(40,40,40,.55);backdrop-filter:blur(6px);padding:5px 9px;border-radius:999px}
+.tr-ccard__body{display:flex;flex-direction:column;gap:8px;flex:1;padding:14px 16px 16px}
+.tr-ccard__body b{font:800 16px Manrope,sans-serif;letter-spacing:-.02em}
+.tr-ccard__foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;border-top:1px solid #f1f2f3;font-size:11.5px;color:#8b9198}
+.tr-name{display:flex;align-items:center;gap:10px;font-weight:700}
 
-/* ============ SEÇÕES INFERIORES ============ */
-.section{padding:100px var(--pad)}
-.section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:40px;flex-wrap:wrap}
-.section-head h2{font-size:clamp(30px,3.4vw,52px);letter-spacing:-.04em;line-height:1.03;margin-top:14px;max-width:700px}
-.section-head p{max-width:420px;color:var(--ink-2);line-height:1.7;font-size:14px;margin:0}
-.cmp-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:auto}
-.cmp{width:100%;border-collapse:collapse;min-width:760px;font-size:13.5px}
-.cmp th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:left;padding:18px 20px;border-bottom:1px solid var(--line)}
-.cmp td{padding:18px 20px;border-bottom:1px solid #f0f1f2}
-.cmp tr:last-child td{border-bottom:0}
-.cmp tr{cursor:pointer;transition:background .2s}.cmp tbody tr:hover{background:#fbfaf9}
-.cmp .name{display:flex;gap:12px;align-items:center;font-weight:700}
-.cmp .name i{width:10px;height:10px;border-radius:50%}
-.cmp .num{font:800 18px Manrope}
-.mini{height:8px;background:#f1f2f3;border-radius:8px;overflow:hidden;min-width:120px}
-.mini div{height:100%;border-radius:8px}
-.src{font-size:11px;color:var(--muted);margin-top:12px}
-.dir-tools{display:flex;gap:10px;flex-wrap:wrap}
-.search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:40px;padding:11px 18px;min-width:260px}
-.search input{border:0;outline:0;background:transparent;width:100%;font-size:14px}
-.select{background:#fff;border:1px solid var(--line);border-radius:40px;padding:11px 16px;font-size:13.5px}
-.dir{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.d-card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;padding:0;transition:transform .25s,box-shadow .25s}
-.d-card:hover{transform:translateY(-5px);box-shadow:0 18px 34px rgba(0,0,0,.08)}
-.d-img{height:110px;position:relative;background:radial-gradient(circle at 85% 15%,var(--c) 0%,transparent 65%),linear-gradient(160deg,#1b2633,#0f1620)}
-.d-img img{width:100%;height:100%;object-fit:cover}
-.d-img span{position:absolute;left:14px;bottom:12px;width:28px;height:28px;border-radius:50%;background:var(--c);border:2px solid #fff;color:#fff;font:800 11px Manrope;display:grid;place-items:center}
-.d-body{padding:16px}
-.d-body b{display:block;font-size:15px;font-family:Manrope}
-.d-body small{color:var(--muted);font-size:11.5px}
-.footer{background:#0a1018;color:#8794a2;padding:34px var(--pad);display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;font-size:12px}
-.footer b{color:#fff}
-.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;background:var(--night);color:#fff;padding:13px 20px;border-radius:40px;font-size:13px;z-index:2000;transition:.3s;pointer-events:none}
-.toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- comparativo ---------- */
+.tr-cmp-pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tr-cmp td,.tr-cmp th{vertical-align:top}
+.tr-cmp thead th b{display:block;font:800 15px Manrope,sans-serif;letter-spacing:-.02em;text-transform:none;color:#1f2328}
+.tr-cmp thead th small{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:#8b9198}
+.tr-cmp tbody th{width:200px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8b9198;text-align:left;padding:12px 14px;border-bottom:1px solid #f1f2f3}
+.tr-big{font:800 18px Manrope,sans-serif}
+.tr-mini{height:8px;min-width:110px;background:#f1f2f3;border-radius:999px;overflow:hidden}
+.tr-mini div{height:100%;border-radius:999px}
 
-/* ============ RESPONSIVO ============ */
-@media (max-width:1150px){.explorer{grid-template-columns:1fr 400px}.dir{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:900px){
-  .nav{position:fixed;top:74px;left:0;right:0;background:#fff;color:var(--ink);flex-direction:column;align-items:flex-start;padding:20px var(--pad);gap:16px;box-shadow:0 20px 30px rgba(0,0,0,.08);display:none}
-  .nav.open{display:flex}.burger{display:block}.header-actions .btn-ghost{display:none}
-  .explorer{grid-template-columns:1fr;height:auto}
-  .map-wrap{height:62vh;min-height:420px}
-  .panel{border-left:0;border-top:1px solid var(--line)}
-  .legend{display:none}
-  .dir{grid-template-columns:repeat(2,1fr)}
-  .hs{padding:0 14px}
+/* ---------- perfil completo (painel lateral grande) ---------- */
+.tr-sheet-bg{position:fixed;inset:0;z-index:1100;background:rgba(30,30,30,.35);opacity:0;pointer-events:none;transition:opacity .3s}
+.tr-sheet-bg.is-open{opacity:1;pointer-events:auto}
+.tr-sheet{position:fixed;top:0;right:0;bottom:0;z-index:1101;width:min(840px,100%);display:flex;flex-direction:column;background:#f6f6f5;box-shadow:-20px 0 60px rgba(0,0,0,.18);transform:translateX(102%);transition:transform .45s cubic-bezier(.2,.7,.2,1);visibility:hidden}
+.tr-sheet.is-open{transform:none;visibility:visible}
+.tr-sheet__bar{flex:none;display:flex;align-items:center;gap:10px;height:62px;padding:0 16px 0 20px;background:#fff;border-bottom:1px solid #e7e8ea}
+.tr-sheet__bar .grow{flex:1}
+.tr-sheet__body{flex:1;overflow-y:auto}
+.tr-cover{position:relative;isolation:isolate;min-height:250px;display:flex;align-items:flex-end;padding:28px;color:#fff;background:radial-gradient(700px 360px at 85% 10%,var(--c),transparent 62%),radial-gradient(500px 320px at 0% 110%,rgba(20,20,20,.5),transparent 60%),linear-gradient(160deg,#4a4a4a,#383838);overflow:hidden}
+.tr-cover::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.1) 1px,transparent 1px);background-size:20px 20px}
+.tr-cover img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.tr-cover::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(25,25,25,.75),rgba(25,25,25,0) 65%)}
+.tr-cover h2{font:800 clamp(30px,4vw,46px) Manrope,sans-serif;letter-spacing:-.04em;line-height:1;margin:12px 0 0}
+.tr-cover p{margin-top:8px;font-size:13px;color:#dcdcdc}
+.tr-facts{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-bottom:1px solid #e7e8ea}
+.tr-fact{padding:16px 20px;border-left:1px solid #e7e8ea}
+.tr-fact:first-child{border-left:0}
+.tr-fact span{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8b9198;margin-bottom:6px}
+.tr-fact b{font:800 15px Manrope,sans-serif;letter-spacing:-.01em}
+.tr-pbody{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;padding:20px}
+.tr-blk{background:#fff;border:1px solid #e7e8ea;border-radius:16px;padding:20px;margin-bottom:14px}
+.tr-blk h3{display:flex;justify-content:space-between;align-items:center;gap:10px;font:800 16px Manrope,sans-serif;letter-spacing:-.02em;margin-bottom:12px}
+.tr-blk h3 small{font:600 11px 'DM Sans',sans-serif;color:#8b9198}
+.tr-blk p.lead{font-size:13.5px;line-height:1.75;color:#555b63}
+.tr-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.tr-kv div{border:1px solid #f1f2f3;border-radius:12px;padding:12px 14px;background:#fbfbfa}
+.tr-kv b{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8b9198;margin-bottom:6px}
+.tr-kv p{font-size:13px;line-height:1.6}
+.tr-vinc{display:grid;gap:8px}
+.tr-vinc div{display:grid;grid-template-columns:4px 1fr auto;gap:12px;border:1px solid #f1f2f3;border-radius:12px;padding:12px 14px}
+.tr-vinc i{border-radius:4px;background:var(--c)}
+.tr-vinc b{display:block;font-size:13.5px}
+.tr-vinc small{font-size:11.5px;color:#8b9198}
+.tr-vinc p{font-size:12.5px;color:#555b63;line-height:1.6;margin-top:4px}
+.tr-tl{position:relative;padding-left:24px}
+.tr-tl::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:#eceef0}
+.tr-tl div{position:relative;padding-bottom:16px}
+.tr-tl div:last-child{padding-bottom:0}
+.tr-tl div::before{content:"";position:absolute;left:-23px;top:4px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--c)}
+.tr-tl time{font-size:11px;font-weight:700;color:#8b9198}
+.tr-tl b{display:block;font-size:13.5px;margin:2px 0}
+.tr-tl p{font-size:12.5px;color:#555b63;line-height:1.6}
+.tr-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tr-gal a{aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#eceef0}
+.tr-gal img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.tr-gal a:hover img{transform:scale(1.05)}
+.tr-ctx strong{display:block;font:800 26px Manrope,sans-serif;letter-spacing:-.03em;line-height:1}
+.tr-ctx span{display:block;font-size:11.5px;color:#8b9198;margin:6px 0 14px}
+.tr-pn{display:flex;gap:10px;padding:0 20px 28px}
+.tr-pn button{flex:1;text-align:left;border:1px solid #e7e8ea;background:#fff;border-radius:14px;padding:16px 18px;transition:border-color .2s}
+.tr-pn button:hover{border-color:#cfd3d7}
+.tr-pn button:last-child{text-align:right}
+.tr-pn small{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8b9198;margin-bottom:4px}
+.tr-pn b{font:800 15px Manrope,sans-serif}
+
+/* =========================================================
+   GUIA DA PÁGINA · padrão do site (igual à página inicial)
+   ========================================================= */
+.pg-ring{position:relative;display:grid;place-items:center;flex:none}
+.pg-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.pg-ring circle{fill:none;stroke-width:3;transition:stroke-dasharray .25s linear}
+.pg-ring__icon{display:grid;gap:2.5px;width:11px}
+.pg-ring__icon i{display:block;height:1.6px;border-radius:2px;background:currentColor}
+.pg-ring__icon i:nth-child(2){width:72%}
+.pg-dock{position:fixed;left:0;bottom:120px;z-index:950;display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:0;border-radius:0 999px 999px 0;background:#414141;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.2);transform:translateX(-110%);transition:transform .4s cubic-bezier(.2,.7,.2,1),background .2s}
+.pg-dock.is-on{transform:translateX(0)}
+.pg-dock:hover{background:#383838}
+.pg-dock .pg-ring{width:32px;height:32px}
+.pg-dock .pg-ring circle.pg-ring__track{stroke:rgba(255,255,255,.18)}
+.pg-dock .pg-ring circle.pg-ring__val{stroke:#ff4d1f}
+.pg-dock__tip{position:absolute;left:calc(100% + 10px);top:50%;transform:translate(-4px,-50%);padding:6px 10px;border-radius:8px;background:#414141;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.pg-dock:hover .pg-dock__tip,.pg-dock:focus-visible .pg-dock__tip{opacity:1;transform:translate(0,-50%)}
+.pg-panel{position:fixed;left:16px;bottom:120px;z-index:960;width:268px;max-height:calc(100vh - 220px);display:flex;flex-direction:column;border:1px solid rgba(0,0,0,.06);border-radius:16px;background:rgba(255,255,255,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 1px 3px rgba(20,20,20,.05),0 16px 40px rgba(20,20,20,.14);overflow:hidden;transform-origin:bottom left;animation:pg-open .24s cubic-bezier(.2,.7,.2,1)}
+.pg-panel[hidden]{display:none}
+@keyframes pg-open{from{opacity:0;transform:translateX(-10px) scale(.96)}to{opacity:1;transform:none}}
+.pg-panel__head{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-bottom:1px solid #f1f2f3}
+.pg-panel__head .pg-ring{width:26px;height:26px;color:#414141}
+.pg-panel__head .pg-ring circle{stroke-width:3.4}
+.pg-panel__head .pg-ring circle.pg-ring__track{stroke:#eceef0}
+.pg-panel__head .pg-ring circle.pg-ring__val{stroke:#ff4d1f}
+.pg-panel__title{flex:1;min-width:0;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#8b9198}
+.pg-panel__title b{color:#1f2328;letter-spacing:.04em;margin-left:4px}
+.pg-icon{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#8b9198;font-size:13px;line-height:1;display:grid;place-items:center;flex:none;transition:background .15s,color .15s}
+.pg-icon:hover:not(:disabled){background:#f1f2f3;color:#1f2328}
+.pg-icon:disabled{opacity:.3;cursor:default}
+.pg-close{font-size:17px}
+.pg-list{flex:1;overflow-y:auto;padding:6px;scrollbar-width:thin}
+.pg-list a{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:9px;font-size:13px;font-weight:500;color:#6b7279;transition:background .15s,color .15s}
+.pg-list a::before{content:"";position:absolute;left:4px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#d3d6d9;transition:all .2s}
+.pg-list a:hover{background:#f6f6f5;color:#1f2328}
+.pg-list a.is-done{color:#8b9198}
+.pg-list a.is-done::before{background:#8b9198}
+.pg-list a.is-active{color:#1f2328;font-weight:700;background:#f6f6f5}
+.pg-list a.is-active::before{left:3px;width:3px;height:16px;margin-top:-8px;border-radius:3px;background:#ff4d1f}
+
+/* ---------- responsivo ---------- */
+@media (max-width:1200px){.tr-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:980px){.tr-pbody{grid-template-columns:1fr}.tr-facts{grid-template-columns:repeat(2,1fr)}.tr-fact:nth-child(3){border-left:0}.tr-fact:nth-child(n+3){border-top:1px solid #e7e8ea}}
+@media (max-width:860px){
+  .tr-map{height:auto;min-height:0;display:flex;flex-direction:column;overflow:visible}
+  .tr-side{position:relative;top:auto;left:auto;bottom:auto;width:auto;padding:20px var(--rt-pad,20px);background:#f6f6f5;pointer-events:auto}
+  .tr-tlist{grid-template-columns:1fr 1fr}
+  .tr-legend{display:none}
+  .tr-mapbox{position:relative;height:60vh;min-height:380px}
+  .tr-veil{display:none}
+  .tr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:560px){.dir{grid-template-columns:1fr}.search{min-width:0;width:100%}.hero-stats{width:100%}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:560px){
+  .tr-grid,.tr-kv,.tr-gal,.tr-tlist{grid-template-columns:1fr}
+  .tr-stats div{padding:0 14px}
+  .tr-pn{flex-direction:column}
+  .pg-dock{bottom:96px;height:46px}
+  .pg-panel{left:10px;bottom:96px;width:calc(100vw - 20px);max-width:300px}
+}
+@media (prefers-reduced-motion:reduce){.pg-panel{animation:none}.tr-sheet{transition:none}}
 </style>
 </head>
 <body>
 
-<header class="header" id="header">
-  <a class="brand" href="index.html" aria-label="Radar Territorial 360° – início">
-    <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#f39a26"/><stop offset=".5" stop-color="#f04a24"/><stop offset="1" stop-color="#c42a6e"/></linearGradient></defs>
+<!-- ================= CABEÇALHO (branco, sólido) ================= -->
+<header class="rt-header" id="header">
+  <a class="rt-brand" href="index.html" aria-label="Radar Territorial 360° – início">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ffa31a"/><stop offset=".5" stop-color="#ff4d1f"/><stop offset="1" stop-color="#e8186d"/></linearGradient></defs>
       <circle cx="20" cy="20" r="18" fill="none" stroke="url(#g)" stroke-width="2.4"/>
       <circle cx="20" cy="20" r="10" fill="none" stroke="url(#g)" stroke-width="2" opacity=".6"/>
       <path d="M20 20 L35 11" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round"/>
-      <circle cx="20" cy="20" r="3" fill="#f04a24"/>
+      <circle cx="20" cy="20" r="3" fill="#ff4d1f"/>
     </svg>
-    <span class="brand-name">Radar 360°<small>ARCELORMITTAL PECÉM</small></span>
+    <span><b>Radar 360°</b><small>ARCELORMITTAL PECÉM</small></span>
   </a>
-  <nav class="nav" id="nav" aria-label="Navegação principal">
+  <nav class="rt-nav" id="nav" aria-label="Navegação principal">
     <a href="index.html">Início</a>
-    <a href="territorios.html" class="active">Territórios</a>
-    <a href="comunidades.html">Comunidades</a>
+    <a href="territorios.html" class="is-active">Territórios</a>
     <a href="iniciativas.html">Iniciativas</a>
     <a href="indicadores.html">Indicadores</a>
-    <a href="sobre.html">Sobre</a>
   </nav>
-  <div class="header-actions">
-    <a class="btn-ghost" href="backstage.html">● Backstage</a>
-    <button class="burger" id="burger" aria-label="Abrir menu">☰</button>
+  <div class="rt-header__actions">
+    <a class="rt-btn rt-btn--dark rt-btn--sm" href="backstage.html">● Backstage</a>
+    <button class="rt-burger" id="burger" aria-label="Abrir menu">☰</button>
   </div>
 </header>
 
+<!-- ================= GUIA DA PÁGINA ================= -->
+<button class="pg-dock" id="pgDock" aria-expanded="false" aria-controls="pgPanel" aria-label="Abrir o guia da página">
+  <span class="pg-ring" aria-hidden="true">
+    <svg viewBox="0 0 36 36"><circle class="pg-ring__track" cx="18" cy="18" r="15" pathLength="100"></circle><circle class="pg-ring__val" cx="18" cy="18" r="15" pathLength="100" stroke-linecap="round" stroke-dasharray="0 100"></circle></svg>
+    <span class="pg-ring__icon"><i></i><i></i><i></i></span>
+  </span>
+  <span class="pg-dock__tip">Guia da página</span>
+</button>
+<div class="pg-panel" id="pgPanel" role="dialog" aria-label="Guia da página" hidden>
+  <div class="pg-panel__head">
+    <span class="pg-ring" aria-hidden="true">
+      <svg viewBox="0 0 36 36"><circle class="pg-ring__track" cx="18" cy="18" r="15" pathLength="100"></circle><circle class="pg-ring__val" cx="18" cy="18" r="15" pathLength="100" stroke-linecap="round" stroke-dasharray="0 100"></circle></svg>
+    </span>
+    <span class="pg-panel__title">Guia <b id="pgPct">0%</b></span>
+    <button class="pg-icon" id="pgPrev" aria-label="Seção anterior" title="Seção anterior">↑</button>
+    <button class="pg-icon" id="pgNext" aria-label="Próxima seção" title="Próxima seção">↓</button>
+    <button class="pg-icon pg-close" id="pgClose" aria-label="Fechar o guia" title="Fechar">×</button>
+  </div>
+  <nav class="pg-list" id="pgList" aria-label="Seções da página"></nav>
+</div>
+
 <main>
-<!-- ============ HERO ============ -->
-<section class="hero" id="hero">
-  <div class="hero-row">
+<!-- ================= TÍTULO ================= -->
+<section class="tr-head" id="topo" data-guide="Visão geral">
+  <div class="tr-head__row">
     <div>
-      <div class="eyebrow">Territórios · Radar 360°</div>
-      <h1>Cada lugar tem<br>uma <span class="grad-text">história.</span></h1>
-      <p>Navegue pelos municípios e pelas comunidades onde atuamos. Selecione um território para aproximar o mapa e conhecer o que fazemos em cada localidade.</p>
+      <span class="rt-eyebrow">Territórios</span>
+      <h1>Cada lugar tem uma <span class="rt-grad-text">história.</span></h1>
+      <p>Os municípios e as comunidades onde atuamos. Selecione um território para aproximar o mapa e conhecer o que fazemos em cada localidade.</p>
     </div>
-    <div class="hero-stats">
-      <div class="hs"><strong id="hsMun">–</strong><span>municípios</span></div>
-      <div class="hs"><strong id="hsCom">–</strong><span>comunidades no mapa</span></div>
-      <div class="hs"><strong id="hsPop">–</strong><span>habitantes (IBGE 2022)</span></div>
+    <div class="tr-stats">
+      <div><strong id="stMun">–</strong><span>municípios</span></div>
+      <div><strong id="stCom">–</strong><span>comunidades</span></div>
+      <div><strong id="stPop">–</strong><span>habitantes · IBGE 2022</span></div>
     </div>
   </div>
-  <div class="tabs" id="tabs"></div>
+  <div class="tr-chips" id="chips"></div>
 </section>
 
-<!-- ============ EXPLORADOR ============ -->
-<section class="explorer" id="explorador" aria-label="Mapa e ficha territorial">
-  <div class="map-wrap">
-    <div id="map"></div>
-    <div class="map-status" id="mapStatus"><i></i><span>Carregando limites municipais…</span></div>
-    <div class="map-tools">
-      <button class="tool on" id="btnMapa">Mapa</button>
-      <button class="tool" id="btnSat">Satélite</button>
-      <button class="tool on" id="btnPins">Comunidades</button>
-      <button class="tool" id="btnCoord" title="Clique no mapa para obter coordenadas">📍 Coordenadas</button>
-      <button class="tool" id="btnReset">⤢ Geral</button>
+<!-- ================= MAPA ================= -->
+<section class="tr-map" id="mapa" data-guide="Mapa territorial" aria-label="Mapa territorial interativo">
+  <div class="tr-mapbox">
+    <div class="tr-canvas" id="map"></div>
+    <div class="tr-veil" aria-hidden="true"></div>
+    <div class="rt-map__tools">
+      <button class="rt-map__tool is-active" id="btnMapa">Mapa</button>
+      <button class="rt-map__tool" id="btnSat">Satélite</button>
+      <button class="rt-map__tool is-active" id="btnPins">Comunidades</button>
     </div>
-    <div class="legend" id="legend"></div>
-  </div>
-  <aside class="panel" id="panel" aria-live="polite"></aside>
-</section>
-
-<!-- ============ COMPARATIVO ============ -->
-<section class="section" id="comparativo">
-  <div class="section-head">
-    <div><div class="eyebrow">Comparativo territorial</div><h2>Os quatro municípios, lado a lado.</h2></div>
-    <p>Dados populacionais do IBGE e presença institucional do Radar. Clique em uma linha para abrir o município no mapa.</p>
-  </div>
-  <div class="cmp-wrap"><table class="cmp" id="cmp"></table></div>
-  <div class="src" id="cmpSrc">População: IBGE, Censo Demográfico 2022 (consulta automática). Presença institucional: base do Radar.</div>
-</section>
-
-<!-- ============ DIRETÓRIO ============ -->
-<section class="section" id="diretorio" style="padding-top:0">
-  <div class="section-head">
-    <div><div class="eyebrow">Diretório</div><h2>Comunidades onde atuamos.</h2></div>
-    <div class="dir-tools">
-      <label class="search"><span aria-hidden="true">⌕</span><input id="dirSearch" type="search" placeholder="Buscar comunidade" aria-label="Buscar comunidade"></label>
-      <select class="select" id="dirFilter" aria-label="Filtrar por município"></select>
+    <div class="rt-zoom">
+      <button id="zIn" aria-label="Aproximar">+</button>
+      <button id="zOut" aria-label="Afastar">−</button>
+      <button class="rt-zoom__home" id="zHome" aria-label="Visão geral" title="Visão geral">⤢</button>
     </div>
   </div>
-  <div class="dir" id="dir"></div>
+
+  <aside class="tr-side">
+    <div class="tr-search" id="search">
+      <label class="tr-search__box">
+        <span aria-hidden="true">⌕</span>
+        <input id="q" type="search" placeholder="Buscar comunidade ou município" autocomplete="off" aria-label="Buscar no mapa" aria-controls="results">
+        <button type="button" class="tr-search__clear" id="qClear" aria-label="Limpar busca" hidden>×</button>
+      </label>
+      <div class="tr-results" id="results" role="listbox" hidden></div>
+    </div>
+    <h2>Selecione um território.</h2>
+    <div class="tr-tlist" id="tList"></div>
+    <div class="tr-legend">
+      <span><i class="hq"></i>Sede ArcelorMittal Pecém</span>
+      <span><i class="pin"></i>Comunidade</span>
+    </div>
+    <div class="rt-note rt-note--warn" id="mapWarn" hidden></div>
+  </aside>
+
+  <article class="rt-map__card" id="card" aria-live="polite"></article>
+</section>
+
+<!-- ================= CATÁLOGO ================= -->
+<section class="rt-section" id="catalogo" data-guide="Catálogo">
+  <div class="rt-section__head">
+    <div><span class="rt-eyebrow">Catálogo</span><h2>Comunidades onde atuamos.</h2></div>
+    <div class="rt-tabs" id="vToggle">
+      <button class="is-active" data-v="cards">Cartões</button>
+      <button data-v="list">Lista</button>
+    </div>
+  </div>
+  <div class="rt-toolbar">
+    <label class="rt-search"><span aria-hidden="true">⌕</span><input id="fQ" type="search" placeholder="Buscar comunidade" aria-label="Buscar comunidade"></label>
+    <select class="rt-select" id="fMun" aria-label="Município"></select>
+    <select class="rt-select" id="fTipo" aria-label="Tipo de localidade" hidden></select>
+  </div>
+  <div class="rt-count-line" id="count"></div>
+  <div id="results2"></div>
+</section>
+
+<!-- ================= COMPARATIVO ================= -->
+<section class="rt-section rt-section--tight" id="comparativo" data-guide="Comparativo">
+  <div class="rt-section__head">
+    <div><span class="rt-eyebrow">Comparativo</span><h2>Lado a lado.</h2></div>
+    <div class="rt-tabs" id="cmpToggle">
+      <button class="is-active" data-c="mun">Municípios</button>
+      <button data-c="com">Comunidades</button>
+    </div>
+  </div>
+  <div id="cmpMun">
+    <div class="rt-table-wrap"><table class="rt-table" id="tblMun"></table></div>
+    <p class="rt-small" style="margin-top:12px">População: IBGE, Censo Demográfico 2022.</p>
+  </div>
+  <div id="cmpCom" hidden>
+    <div class="tr-cmp-pick" id="cmpPick"></div>
+    <div class="rt-table-wrap"><table class="rt-table tr-cmp" id="tblCom"></table></div>
+  </div>
 </section>
 </main>
 
-<footer class="footer">
+<footer class="rt-footer">
   <span><b>Radar Territorial 360°</b> · ArcelorMittal Pecém · Gerência de Comunicação &amp; Relações Institucionais</span>
-  <span id="sourceInfo">Fonte: base local</span>
+  <span>Fontes: Radar Comunidade 2026 · IBGE</span>
 </footer>
-<div class="toast" id="toast" role="status"></div>
+
+<!-- ================= PERFIL COMPLETO DA COMUNIDADE ================= -->
+<div class="tr-sheet-bg" id="sheetBg"></div>
+<aside class="tr-sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Perfil da comunidade"></aside>
+
+<div class="rt-toast" id="toast" role="status"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Arquivo único de dados (opcional). Enquanto não existir, a página usa a base local abaixo. -->
+<script src="radar-data.js"></script>
 <script>
 'use strict';
 /* =========================================================
    CONFIGURAÇÃO
    ========================================================= */
 const CONFIG = {
-  DATA_API_URL: '', // URL do Apps Script (futuro). Vazio = base local abaixo.
-  IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=intermediaria`,
+  DATA_API_URL: '', // URL do Apps Script (fase 2). Vazio = radar-data.js ou base local.
+  IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=maxima`,
   IBGE_POP: codes => `https://servicodados.ibge.gov.br/api/v3/agregados/4709/periodos/2022/variaveis/93?localidades=N6[${codes.join(',')}]`,
-  VIEW: { center: [-3.66, -38.80], zoom: 9 }
+  SEDE: { nome:'ArcelorMittal Pecém', lat:-3.577063, lng:-38.845188 },
+  VIEW: { center:[-3.66, -38.80], zoom:9 }
 };
 
 /* =========================================================
-   BASE LOCAL
-   ---------------------------------------------------------
-   COMUNIDADES: as coordenadas abaixo são APROXIMADAS (precisao:'aproximada')
-   e precisam ser validadas pela equipe. Use o botão "📍 Coordenadas" no mapa
-   para obter o ponto exato e depois troque lat/lng e precisao:'validada'.
-
-   Campos opcionais de cada comunidade (preencher quando houver informação):
-     resumo, fotos:[{url,legenda}], iniciativas:[ids], analise:{perfil,demandas,oportunidades,relacionamento}, atualizadoEm
-   LGPD: não cadastrar nomes, telefones ou dados pessoais de moradores/lideranças.
+   BASE LOCAL – Radar Comunidade · COM & RI 2026
+   Comunidade – campos opcionais (preencher quando houver):
+     tipo, resumo, caracteristicas, vocacao, contexto:{populacao,fonte},
+     fotos:[{url,legenda}], vinculos:[{iniciativaId,periodo,status,descricao}],
+     timeline:[{data:'2026-05-12',tipo,titulo,descricao}],
+     analise:{perfil,demandas,oportunidades,relacionamento}
+   LGPD: não cadastrar dados pessoais de moradores ou lideranças.
    ========================================================= */
+const EIXOS = [
+  { id:'empreendedorismo', nome:'Empreendedorismo e renda',  cor:'#ffa31a' },
+  { id:'educacao',         nome:'Educação e inovação',       cor:'#2f6fdb' },
+  { id:'meio-ambiente',    nome:'Meio ambiente',             cor:'#1fa463' },
+  { id:'relacionamento',   nome:'Relacionamento comunitário', cor:'#e8186d' },
+  { id:'investimento',     nome:'Investimento social',       cor:'#8a2be2' }
+];
 const LOCAL_DATA = {
-  meta: { fonte: 'Slide Radar Comunidade – Gerência de COM & RI 2026' },
+  meta: { fonte:'Radar Comunidade 2026' },
   municipios: [
-    { id:'sao-goncalo', ibge:'2312403', nome:'São Gonçalo do Amarante', cor:'#f04a24', centro:[-3.607,-38.968],
-      resumo:'Território-sede do Complexo do Pecém e o de maior concentração de iniciativas e comunidades do Radar.', analise:{} },
-    { id:'caucaia', ibge:'2303709', nome:'Caucaia', cor:'#c42a6e', centro:[-3.736,-38.653],
-      resumo:'Território vizinho ao complexo, com forte presença de comunidades atendidas e programas estruturantes.', analise:{} },
-    { id:'fortaleza', ibge:'2304400', nome:'Fortaleza', cor:'#6b2d97', centro:[-3.732,-38.527],
-      resumo:'Capital do estado, com iniciativas de empreendedorismo, economia circular e patrocínios culturais e esportivos.', analise:{} },
-    { id:'paracuru', ibge:'2310209', nome:'Paracuru', cor:'#f39a26', centro:[-3.410,-39.030],
-      resumo:'Território com foco em voluntariado, empreendedorismo e inovação.', analise:{} }
+    { id:'sao-goncalo', ibge:'2312403', nome:'São Gonçalo do Amarante', cor:'#ff4d1f', centro:[-3.607,-38.968], resumo:'Território-sede do Complexo do Pecém e o de maior concentração de iniciativas e comunidades do Radar.', analise:{} },
+    { id:'caucaia',     ibge:'2303709', nome:'Caucaia',                 cor:'#e8186d', centro:[-3.736,-38.653], resumo:'Território vizinho ao complexo, com forte presença de comunidades atendidas e programas estruturantes.', analise:{} },
+    { id:'fortaleza',   ibge:'2304400', nome:'Fortaleza',               cor:'#8a2be2', centro:[-3.732,-38.527], resumo:'Capital do estado, com iniciativas de empreendedorismo, economia circular e patrocínios culturais e esportivos.', analise:{} },
+    { id:'paracuru',    ibge:'2310209', nome:'Paracuru',                cor:'#ffa31a', centro:[-3.410,-39.030], resumo:'Território com foco em voluntariado, empreendedorismo e inovação.', analise:{} }
   ],
   comunidades: [
     // São Gonçalo do Amarante
@@ -348,23 +455,23 @@ const LOCAL_DATA = {
     { id:'primavera', nome:'Primavera', municipioId:'caucaia', lat:-3.700, lng:-38.735 },
     { id:'sao-jose', nome:'São José', municipioId:'caucaia', lat:-3.682, lng:-38.762 },
     { id:'tabuleiro-grande', nome:'Tabuleiro Grande', municipioId:'caucaia', lat:-3.690, lng:-38.700 }
-  ].map(c => ({ precisao:'aproximada', resumo:'', fotos:[], iniciativas:[], analise:{}, atualizadoEm:'', ...c })),
+  ],
   iniciativas: [
-    { id:'acoes-socioambientais', nome:'Ações Socioambientais' },
-    { id:'am-comunidade', nome:'ArcelorMittal na Comunidade' },
-    { id:'dialogo-social', nome:'Diálogo Social' },
-    { id:'doacoes', nome:'Doações' },
-    { id:'economia-circular', nome:'Economia Circular' },
-    { id:'fabrica-robos', nome:'Fábrica de Robôs' },
-    { id:'voluntariado', nome:'Programa Voluntariado' },
-    { id:'edital', nome:'Projetos Edital ArcelorMittal Investe' },
-    { id:'incentivados', nome:'Projetos Incentivados' },
-    { id:'semana-mei', nome:'Semana do MEI' },
-    { id:'territorio-empreendedor', nome:'Território Empreendedor' },
-    { id:'trilha-inovacao', nome:'Trilha da Inovação' },
-    { id:'elas-mandam-bem', nome:'Elas Mandam Bem' },
-    { id:'patrocinios', nome:'Patrocínios (All Might Bodyboarding e Academia Cearense de Letras)' },
-    { id:'trilha-impacto', nome:'Trilha de Negócios de Impacto' }
+    { id:'semana-mei', nome:'Semana do MEI', eixo:'empreendedorismo' },
+    { id:'territorio-empreendedor', nome:'Território Empreendedor', eixo:'empreendedorismo' },
+    { id:'trilha-impacto', nome:'Trilha de Negócios de Impacto', eixo:'empreendedorismo' },
+    { id:'elas-mandam-bem', nome:'Elas Mandam Bem', eixo:'empreendedorismo' },
+    { id:'fabrica-robos', nome:'Fábrica de Robôs', eixo:'educacao' },
+    { id:'trilha-inovacao', nome:'Trilha da Inovação', eixo:'educacao' },
+    { id:'acoes-socioambientais', nome:'Ações Socioambientais', eixo:'meio-ambiente' },
+    { id:'economia-circular', nome:'Economia Circular', eixo:'meio-ambiente' },
+    { id:'dialogo-social', nome:'Diálogo Social', eixo:'relacionamento' },
+    { id:'am-comunidade', nome:'ArcelorMittal na Comunidade', eixo:'relacionamento' },
+    { id:'voluntariado', nome:'Programa Voluntariado', eixo:'relacionamento' },
+    { id:'edital', nome:'Projetos Edital ArcelorMittal Investe', eixo:'investimento' },
+    { id:'incentivados', nome:'Projetos Incentivados', eixo:'investimento' },
+    { id:'doacoes', nome:'Doações', eixo:'investimento' },
+    { id:'patrocinios', nome:'Patrocínios (All Might Bodyboarding e Academia Cearense de Letras)', eixo:'investimento' }
   ],
   atuacoes: [
     ...['acoes-socioambientais','am-comunidade','dialogo-social','doacoes','economia-circular','fabrica-robos','voluntariado','incentivados','semana-mei','territorio-empreendedor','trilha-inovacao'].map(i => ({ municipioId:'sao-goncalo', iniciativaId:i })),
@@ -378,40 +485,50 @@ const LOCAL_DATA = {
     { municipioId:'paracuru', iniciativaId:'territorio-empreendedor', qtd:2 }
   ]
 };
-
-const ANALISE_CAMPOS = [
-  ['perfil', 'Perfil da localidade'],
-  ['demandas', 'Principais demandas sociais'],
-  ['oportunidades', 'Oportunidades de atuação'],
-  ['relacionamento', 'Relacionamento institucional']
-];
+const COMUNIDADE_PADRAO = { precisao:'aproximada', tipo:'', resumo:'', caracteristicas:'', vocacao:'', contexto:{}, fotos:[], vinculos:[], timeline:[], analise:{} };
+const ANALISE = [['perfil','Perfil da localidade'],['demandas','Principais demandas'],['oportunidades','Oportunidades de atuação'],['relacionamento','Relacionamento institucional']];
+const STATUS = { ativo:'Ativo', concluido:'Concluído', planejado:'Planejado' };
 
 /* =========================================================
    UTILITÁRIOS
    ========================================================= */
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const fmt = n => (n == null ? '—' : Number(n).toLocaleString('pt-BR'));
-const fmtShort = n => n == null ? '—' : n >= 1e6 ? (n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1}) + ' mi' : n >= 1e3 ? Math.round(n/1e3).toLocaleString('pt-BR') + ' mil' : String(n);
-function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2400); }
-async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar automaticamente'); } }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const fmt = n => (n == null || n === '' || isNaN(n) ? '—' : Number(n).toLocaleString('pt-BR'));
+const fmtShort = n => !n ? '—' : n >= 1e6 ? (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + ' mi' : n >= 1e3 ? Math.round(n / 1e3).toLocaleString('pt-BR') + ' mil' : String(n);
+const fmtKm = d => d < 1 ? `${Math.round(d * 1000)} m` : `${d.toLocaleString('pt-BR', { maximumFractionDigits:1 })} km`;
+const fmtDate = d => { const p = String(d || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (d || ''); };
+const short = n => String(n).replace('São Gonçalo do Amarante', 'S. Gonçalo');
+const iniNome = i => (i ? i.nome : '').split(' (')[0];
+const txt = v => v ? esc(v) : '<span class="tr-empty">Em levantamento</span>';
+const isWide = () => window.innerWidth > 860;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('is-visible'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-visible'), 2400); }
+async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar o link'); } }
+function km(a, b){
+  const R = 6371, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
 
 /* =========================================================
-   DADOS
+   DADOS: API (fase 2) → radar-data.js → base local
    ========================================================= */
 let DB, POP = {};
 async function loadData(){
+  let data = LOCAL_DATA;
   if (CONFIG.DATA_API_URL){
     try{
       const r = await fetch(CONFIG.DATA_API_URL, { cache:'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const remote = await r.json();
-      $('#sourceInfo').textContent = 'Fonte: Google Sheets (online)';
-      return { ...LOCAL_DATA, ...remote };
-    }catch(e){ console.warn('API indisponível, usando base local', e); $('#sourceInfo').textContent = 'Fonte: base local (API indisponível)'; }
-  } else $('#sourceInfo').textContent = 'Fonte: ' + LOCAL_DATA.meta.fonte;
-  return LOCAL_DATA;
+      data = { ...LOCAL_DATA, ...(await r.json()) };
+    }catch(e){ console.warn('API indisponível', e); data = LOCAL_DATA; }
+  } else if (window.RADAR_DATA && Array.isArray(window.RADAR_DATA.municipios)){
+    data = { ...LOCAL_DATA, ...window.RADAR_DATA };
+  }
+  data.comunidades = data.comunidades.map(c => ({ ...COMUNIDADE_PADRAO, ...c }));
+  return data;
 }
 async function loadPopulation(){
   try{
@@ -419,336 +536,551 @@ async function loadPopulation(){
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     j[0].resultados[0].series.forEach(s => { POP[s.localidade.id] = Number(s.serie['2022']); });
-  }catch(e){
-    console.warn('População IBGE indisponível', e);
-    $('#cmpSrc').textContent = 'População IBGE indisponível no momento. Presença institucional: base do Radar.';
-  }
+  }catch(e){ console.warn('População IBGE indisponível', e); }
 }
 const Q = {
   mun: id => DB.municipios.find(m => m.id === id),
   com: id => DB.comunidades.find(c => c.id === id),
   ini: id => DB.iniciativas.find(i => i.id === id),
+  eixo: id => EIXOS.find(e => e.id === id) || { id:'', nome:'Outras', cor:'#8b9198' },
   comDe: id => DB.comunidades.filter(c => c.municipioId === id),
   atuDe: id => DB.atuacoes.filter(a => a.municipioId === id),
-  editais: id => DB.atuacoes.filter(a => a.iniciativaId === 'edital' && (!id || a.municipioId === id)).reduce((s,a) => s + (a.qtd || 0), 0),
+  num: c => Q.comDe(c.municipioId).indexOf(c) + 1,
   pop: m => POP[m.ibge] ?? null,
-  num: c => DB.comunidades.filter(x => x.municipioId === c.municipioId).indexOf(c) + 1
+  editais: id => DB.atuacoes.filter(a => a.iniciativaId === 'edital' && (!id || a.municipioId === id)).reduce((s, a) => s + (a.qtd || 0), 0),
+  vizinhas: (c, n = 4) => c.lat == null ? [] : DB.comunidades.filter(o => o.id !== c.id && o.lat != null).map(o => ({ o, d: km(c, o) })).sort((a, b) => a.d - b.d).slice(0, n)
 };
+
+/* iniciativas de um município agrupadas por eixo (lista organizada) */
+function iniPorEixo(munId){
+  const atu = Q.atuDe(munId);
+  const grupos = EIXOS.map(e => ({ e, itens: atu.filter(a => Q.ini(a.iniciativaId)?.eixo === e.id) })).filter(g => g.itens.length);
+  return grupos.map(g => `
+    <div class="rt-group__sub tr-sub"><span class="rt-dot" style="--rt-c:${g.e.cor}"></span>${esc(g.e.nome)}</div>
+    <ul class="rt-list">${g.itens.map(a => `<li class="rt-list__item"><b>${esc(iniNome(Q.ini(a.iniciativaId)))}</b>${a.qtd ? `<small>${a.qtd} projeto${a.qtd > 1 ? 's' : ''}</small>` : ''}</li>`).join('')}</ul>`).join('');
+}
 
 /* =========================================================
    ESTADO + URL
+   ?id=municipio · ?comunidade=id · &perfil (abre o perfil completo)
    ========================================================= */
-const state = { mun:null, com:null, tab:'comunidades' };
+const state = { mun:null, com:null, tab:'comunidades', perfil:null };
 function syncUrl(){
   const u = new URL(location.href);
-  u.searchParams.delete('id'); u.searchParams.delete('comunidade');
-  if (state.mun) u.searchParams.set('id', state.mun);
+  ['id', 'territorio', 'comunidade', 'perfil'].forEach(k => u.searchParams.delete(k));
+  if (state.mun && !state.com) u.searchParams.set('id', state.mun);
   if (state.com) u.searchParams.set('comunidade', state.com);
+  if (state.perfil) u.searchParams.set('perfil', '1');
   history.replaceState(null, '', u);
 }
 
 /* =========================================================
    MAPA
    ========================================================= */
-let map, baseMapa, baseSat, polys = {}, pins = {}, pinsOn = true, coordMode = false;
+let map, baseMapa, baseSat, polys = {}, pins = {}, pinsOn = true;
+const padTL = () => [isWide() ? 410 : 20, 60];
+const padBR = () => [isWide() ? 480 : 20, 40];
 
 function polyStyle(id){
   const m = Q.mun(id), sel = state.mun === id, dim = state.mun && !sel;
-  return { color:'#fff', weight: sel ? 3.5 : 2, fillColor: m.cor, fillOpacity: dim ? .08 : sel ? (state.com ? .28 : .45) : .38, opacity: dim ? .45 : 1 };
+  return { color:'#fff', weight: sel ? 3 : 1.6, fillColor:m.cor, fillOpacity: dim ? .08 : sel ? (state.com ? .25 : .5) : .36, opacity: dim ? .5 : 1, lineJoin:'round' };
 }
 function restyle(){
-  Object.keys(polys).forEach(id => polys[id].setStyle && polys[id].setStyle(polyStyle(id)));
+  Object.keys(polys).forEach(id => polys[id].setStyle(polyStyle(id)));
   Object.entries(pins).forEach(([cid, mk]) => {
-    const el = mk.getElement()?.querySelector('.c-pin'); if (!el) return;
+    const el = mk.getElement()?.querySelector('.tr-pin'); if (!el) return;
     const c = Q.com(cid);
-    el.classList.toggle('sel', state.com === cid);
-    el.classList.toggle('dim', (state.mun && c.municipioId !== state.mun) || (state.com && state.com !== cid));
-    mk.setZIndexOffset(state.com === cid ? 1000 : 0);
+    el.classList.toggle('is-active', state.com === cid);
+    el.classList.toggle('is-dim', !!((state.mun && c.municipioId !== state.mun) || (state.com && state.com !== cid)));
+    mk.setZIndexOffset(state.com === cid ? 1500 : 0);
   });
 }
 function initMap(){
-  map = L.map('map', { zoomControl:false, scrollWheelZoom:true }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
+  map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true, zoomSnap:.25 }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
   baseMapa = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19, attribution:'© OpenStreetMap · © CARTO' }).addTo(map);
-  baseSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Imagens © Esri' });
-  L.control.zoom({ position:'bottomright' }).addTo(map);
+  baseSat  = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Imagens © Esri' });
 
+  /* sede ArcelorMittal Pecém */
+  L.marker([CONFIG.SEDE.lat, CONFIG.SEDE.lng], {
+    icon: L.divIcon({ className:'', html:'<div class="rt-hq"><div class="rt-hq__core"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 21V10l5 3V10l5 3V6l8 4v11z"/></svg></div></div>', iconSize:[44, 44], iconAnchor:[22, 22] }),
+    zIndexOffset:2000, keyboard:false
+  }).addTo(map).bindTooltip(CONFIG.SEDE.nome, { direction:'top', offset:[0, -22], className:'rt-hq-label', permanent:true });
+
+  $('#zIn').onclick = () => map.zoomIn();
+  $('#zOut').onclick = () => map.zoomOut();
+  $('#zHome').onclick = () => go(null);
   $('#btnMapa').onclick = () => setBase(false);
   $('#btnSat').onclick = () => setBase(true);
-  $('#btnReset').onclick = () => go(null);
   $('#btnPins').onclick = () => {
-    pinsOn = !pinsOn; $('#btnPins').classList.toggle('on', pinsOn);
+    pinsOn = !pinsOn;
+    $('#btnPins').classList.toggle('is-active', pinsOn);
     Object.values(pins).forEach(mk => pinsOn ? mk.addTo(map) : map.removeLayer(mk));
     if (pinsOn) restyle();
   };
-  $('#btnCoord').onclick = () => {
-    coordMode = !coordMode; $('#btnCoord').classList.toggle('on', coordMode);
-    map.getContainer().style.cursor = coordMode ? 'crosshair' : '';
-    toast(coordMode ? 'Clique no mapa para obter coordenadas' : 'Modo coordenadas desativado');
-  };
-  map.on('click', e => {
-    if (!coordMode) return;
-    const txt = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
-    const div = document.createElement('div');
-    div.innerHTML = `<b>Coordenadas do ponto</b><code>${txt}</code><button>Copiar</button>`;
-    div.querySelector('button').onclick = () => copy(txt, 'Coordenadas copiadas');
-    L.popup({ className:'coord-pop' }).setLatLng(e.latlng).setContent(div).openOn(map);
-  });
 }
 function setBase(sat){
   if (sat){ map.removeLayer(baseMapa); baseSat.addTo(map); } else { map.removeLayer(baseSat); baseMapa.addTo(map); }
-  $('#btnSat').classList.toggle('on', sat); $('#btnMapa').classList.toggle('on', !sat);
-}
-async function loadBoundaries(){
-  const res = await Promise.allSettled(DB.municipios.map(async m => {
-    const r = await fetch(CONFIG.IBGE_MALHA(m.ibge)); if (!r.ok) throw new Error(m.nome); return r.json();
-  }));
-  let ok = 0;
-  res.forEach((r, i) => {
-    const m = DB.municipios[i];
-    if (r.status !== 'fulfilled') return;
-    ok++;
-    const layer = L.geoJSON(r.value, { style: () => polyStyle(m.id) }).addTo(map);
-    layer.on('click', e => { if (coordMode) return; L.DomEvent.stopPropagation(e); go(m.id); });
-    layer.on('mouseover', () => { if (state.mun !== m.id) layer.setStyle({ fillOpacity:.55 }); });
-    layer.on('mouseout', () => layer.setStyle(polyStyle(m.id)));
-    layer.bindTooltip(m.nome, { permanent:true, direction:'center', className:'map-label' });
-    polys[m.id] = layer;
-  });
-  const st = $('#mapStatus');
-  st.className = 'map-status ' + (ok === DB.municipios.length ? 'ok' : 'warn');
-  st.querySelector('span').textContent = ok === DB.municipios.length ? 'Limites oficiais IBGE (4/4)' : `Limites IBGE: ${ok}/${DB.municipios.length}`;
-  Object.values(pins).forEach(mk => mk.bringToFront && mk.bringToFront());
+  $('#btnSat').classList.toggle('is-active', sat); $('#btnMapa').classList.toggle('is-active', !sat);
 }
 function buildPins(){
   DB.comunidades.forEach(c => {
     if (c.lat == null || c.lng == null) return;
     const m = Q.mun(c.municipioId);
-    const icon = L.divIcon({ className:'', html:`<div class="c-pin" style="--c:${m.cor}"><span>${Q.num(c)}</span></div>`, iconSize:[28,28], iconAnchor:[14,28] });
-    const mk = L.marker([c.lat, c.lng], { icon, riseOnHover:true }).addTo(map);
-    mk.bindTooltip(c.nome, { direction:'top', offset:[0,-30], className:'c-tip' });
-    mk.on('click', e => { if (coordMode) return; L.DomEvent.stopPropagation(e); go(c.municipioId, c.id); });
+    const icon = L.divIcon({ className:'', html:`<div class="tr-pin" style="--c:${m.cor}"><span>${Q.num(c)}</span></div>`, iconSize:[26, 26], iconAnchor:[13, 26] });
+    const mk = L.marker([c.lat, c.lng], { icon, riseOnHover:true, title:c.nome }).addTo(map);
+    mk.bindTooltip(c.nome, { direction:'top', offset:[0, -28], className:'rt-tip' });
+    mk.on('click', e => { L.DomEvent.stopPropagation(e); go(c.municipioId, c.id); });
     pins[c.id] = mk;
   });
 }
+function malhaConfere(geo, code){
+  const f = geo && (geo.features ? geo.features[0] : geo);
+  const cod = f && f.properties && (f.properties.codarea || f.properties.CD_MUN || f.properties.id);
+  return !cod || String(cod) === String(code);
+}
+async function loadBoundaries(){
+  const res = await Promise.allSettled(DB.municipios.map(async m => {
+    const r = await fetch(CONFIG.IBGE_MALHA(m.ibge)); if (!r.ok) throw new Error(m.nome);
+    const geo = await r.json(); if (!malhaConfere(geo, m.ibge)) throw new Error('Malha divergente: ' + m.nome);
+    return geo;
+  }));
+  const falhas = [];
+  res.forEach((r, i) => {
+    const m = DB.municipios[i];
+    if (r.status !== 'fulfilled'){ falhas.push(m.nome); return; }
+    const layer = L.geoJSON(r.value, { style: () => polyStyle(m.id), smoothFactor:.5 }).addTo(map);
+    layer.on('click', e => { L.DomEvent.stopPropagation(e); go(m.id); });
+    layer.on('mouseover', () => { if (state.mun !== m.id) layer.setStyle({ fillOpacity:.5 }); });
+    layer.on('mouseout', () => layer.setStyle(polyStyle(m.id)));
+    layer.bindTooltip(m.nome, { permanent:true, direction:'center', className:'rt-label-map' });
+    layer.bringToBack();
+    polys[m.id] = layer;
+  });
+  if (falhas.length){ const w = $('#mapWarn'); w.textContent = `Não foi possível carregar o contorno de ${falhas.join(', ')}.`; w.hidden = false; }
+}
 function allBounds(){
   const list = Object.values(polys);
-  if (!list.length) return L.latLngBounds(DB.comunidades.filter(c => c.lat != null).map(c => [c.lat, c.lng]));
-  return list.reduce((b, l) => b.extend(l.getBounds()), L.latLngBounds(list[0].getBounds()));
+  const b = list.length
+    ? list.reduce((acc, l) => acc.extend(l.getBounds()), L.latLngBounds(list[0].getBounds().getSouthWest(), list[0].getBounds().getNorthEast()))
+    : L.latLngBounds(DB.municipios.map(m => m.centro));
+  return b.extend([CONFIG.SEDE.lat, CONFIG.SEDE.lng]);
 }
 function frame(){
-  const opts = { padding:[50,50], duration:1.2 };
+  const o = { paddingTopLeft:padTL(), paddingBottomRight:padBR(), duration:1.2 };
   if (state.com){
     const c = Q.com(state.com);
-    if (c.lat != null) map.flyTo([c.lat, c.lng], 14, { duration:1.3 });
+    if (c.lat != null) map.flyToBounds(L.latLng(c.lat, c.lng).toBounds(2500), { ...o, maxZoom:14 });
   } else if (state.mun){
     const p = polys[state.mun], coms = Q.comDe(state.mun).filter(c => c.lat != null);
-    if (p) map.flyToBounds(p.getBounds(), { ...opts, maxZoom:12 });
-    else if (coms.length) map.flyToBounds(L.latLngBounds(coms.map(c => [c.lat, c.lng])), { ...opts, maxZoom:12 });
+    if (p) map.flyToBounds(p.getBounds(), { ...o, maxZoom:12 });
+    else if (coms.length) map.flyToBounds(L.latLngBounds(coms.map(c => [c.lat, c.lng])), { ...o, maxZoom:12 });
     else map.flyTo(Q.mun(state.mun).centro, 11, { duration:1.2 });
-  } else {
-    const b = allBounds(); if (b.isValid()) map.flyToBounds(b, opts); else map.flyTo(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
-  }
+  } else map.flyToBounds(allBounds(), o);
 }
 
 /* =========================================================
-   NAVEGAÇÃO ENTRE NÍVEIS
+   NAVEGAÇÃO
    ========================================================= */
 function go(munId, comId, opts = {}){
   state.mun = munId || null;
   state.com = comId || null;
   if (opts.tab) state.tab = opts.tab;
-  syncUrl(); restyle(); renderTabs(); renderPanel(); frame();
-  if (opts.scroll) document.getElementById('explorador').scrollIntoView({ behavior:'smooth' });
+  syncUrl(); restyle(); renderChips(); renderTList(); renderCard(); frame();
+  if (opts.scroll) document.getElementById('mapa').scrollIntoView({ behavior:'smooth' });
 }
 
 /* =========================================================
-   RENDER – ABAS DO HERO
+   TÍTULO: números e atalhos de município
    ========================================================= */
-function renderTabs(){
-  const items = [{ id:null, nome:'Todos os territórios', cor:'#fff' }, ...DB.municipios];
-  $('#tabs').innerHTML = items.map(m => `<button class="tab ${state.mun === m.id ? 'active' : ''}" data-id="${m.id ?? ''}"><i style="background:${m.cor}"></i>${esc(m.nome)}</button>`).join('');
-  $('#tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => go(b.dataset.id || null, null, { scroll:true }));
+function renderStats(){
+  $('#stMun').textContent = String(DB.municipios.length).padStart(2, '0');
+  $('#stCom').textContent = DB.comunidades.length;
+  const tot = DB.municipios.reduce((s, m) => s + (Q.pop(m) || 0), 0);
+  $('#stPop').textContent = fmtShort(tot);
+}
+function renderChips(){
+  const items = [{ id:'', nome:'Todos', cor:'#8b9198' }, ...DB.municipios];
+  $('#chips').innerHTML = items.map(m => `<button class="rt-chip ${(state.mun || '') === m.id ? 'is-active' : ''}" data-id="${m.id}"><span class="rt-dot" style="--rt-c:${m.cor}"></span>${esc(m.nome)}</button>`).join('');
+  $('#chips').querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.id || null, null, { scroll:true }));
+}
+function renderTList(){
+  $('#tList').innerHTML = DB.municipios.map(m => `
+    <button class="tr-t ${state.mun === m.id ? 'is-active' : ''}" data-id="${m.id}">
+      <span class="rt-dot" style="--rt-c:${m.cor}"></span><b>${esc(m.nome)}</b><small>${Q.comDe(m.id).length ? Q.comDe(m.id).length + ' comunidades' : Q.atuDe(m.id).length + ' iniciativas'}</small>
+    </button>`).join('');
+  $('#tList').querySelectorAll('button').forEach(b => b.onclick = () => go(state.mun === b.dataset.id && !state.com ? null : b.dataset.id));
 }
 
 /* =========================================================
-   RENDER – PAINEL
+   BUSCA NO MAPA
+   ========================================================= */
+let hits = [], hitIdx = 0;
+function mark(name, q){
+  if (!q) return esc(name);
+  const i = norm(name).indexOf(q);
+  return i < 0 ? esc(name) : esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length));
+}
+function renderResults(){
+  const box = $('#results'), raw = $('#q').value.trim(), q = norm(raw);
+  $('#qClear').hidden = !raw;
+  if (!q){ box.hidden = true; hits = []; return; }
+  const muns = DB.municipios.filter(m => norm(m.nome).includes(q)).map(m => ({ t:'mun', x:m }));
+  const coms = DB.comunidades.filter(c => norm(c.nome).includes(q)).map(c => ({ t:'com', x:c }));
+  hits = [...muns, ...coms].slice(0, 12); hitIdx = 0;
+  let html = '';
+  if (muns.length) html += `<span class="tr-results__label">Municípios</span>` + muns.map((h, i) => `<button role="option" data-i="${i}"><span class="rt-dot" style="--rt-c:${h.x.cor}"></span>${mark(h.x.nome, q)}</button>`).join('');
+  if (coms.length) html += `<span class="tr-results__label">Comunidades</span>` + coms.slice(0, 12 - muns.length).map((h, k) => { const m = Q.mun(h.x.municipioId); return `<button role="option" data-i="${muns.length + k}"><span class="rt-num" style="--rt-c:${m.cor};width:22px;height:22px">${Q.num(h.x)}</span>${mark(h.x.nome, q)}<small>${esc(short(m.nome))}</small></button>`; }).join('');
+  box.innerHTML = html || `<div class="tr-results__empty">Nenhum resultado para “${esc(raw)}”.</div>`;
+  box.hidden = false;
+  box.querySelectorAll('[data-i]').forEach(b => b.onmousedown = e => { e.preventDefault(); pick(Number(b.dataset.i)); });
+  hl();
+}
+function hl(){ $('#results').querySelectorAll('[data-i]').forEach(b => b.classList.toggle('is-active', Number(b.dataset.i) === hitIdx)); }
+function pick(i){
+  const h = hits[i]; if (!h) return;
+  if (h.t === 'mun') go(h.x.id); else go(h.x.municipioId, h.x.id);
+  $('#q').value = ''; renderResults(); $('#q').blur();
+}
+function initSearch(){
+  const q = $('#q');
+  q.addEventListener('input', renderResults);
+  q.addEventListener('focus', renderResults);
+  q.addEventListener('blur', () => setTimeout(() => { $('#results').hidden = true; }, 120));
+  q.addEventListener('keydown', e => {
+    if (!hits.length) return;
+    if (e.key === 'ArrowDown'){ e.preventDefault(); hitIdx = (hitIdx + 1) % hits.length; hl(); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); hitIdx = (hitIdx - 1 + hits.length) % hits.length; hl(); }
+    else if (e.key === 'Enter'){ e.preventDefault(); pick(hitIdx); }
+    else if (e.key === 'Escape'){ q.value = ''; renderResults(); }
+  });
+  $('#qClear').onclick = () => { q.value = ''; renderResults(); q.focus(); };
+}
+
+/* =========================================================
+   FICHA NO MAPA (geral · município · comunidade)
    ========================================================= */
 function crumbs(){
   const parts = [`<button data-go="">Todos</button>`];
-  if (state.mun){
-    const m = Q.mun(state.mun);
-    parts.push(state.com ? `<button data-go="${m.id}">${esc(m.nome)}</button>` : `<b>${esc(m.nome)}</b>`);
-  }
-  if (state.com) parts.push(`<b>${esc(Q.com(state.com).nome)}</b>`);
-  return `<nav class="crumbs">${parts.join('<span>›</span>')}</nav>`;
+  if (state.mun){ const m = Q.mun(state.mun); parts.push(state.com ? `<button data-go="${m.id}">${esc(short(m.nome))}</button>` : `<span>${esc(short(m.nome))}</span>`); }
+  return `<nav class="tr-crumbs">${parts.join('<span>›</span>')}</nav>`;
 }
-function bindCrumbs(root){ root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go || null)); }
-function fieldsHtml(obj){
-  return `<div class="fields">${ANALISE_CAMPOS.map(([k, label]) => `
-    <div class="field"><b>${label}</b>${obj && obj[k] ? `<p>${esc(obj[k])}</p>` : `<p class="empty">A cadastrar pela equipe.</p>`}</div>`).join('')}</div>`;
-}
-function renderPanel(){
-  const p = $('#panel');
-  if (state.com) p.innerHTML = viewComunidade();
-  else if (state.mun) p.innerHTML = viewMunicipio();
-  else p.innerHTML = viewGeral();
-  p.scrollTop = 0;
-  bindCrumbs(p);
-  p.querySelectorAll('[data-mun]').forEach(b => b.onclick = () => go(b.dataset.mun));
-  p.querySelectorAll('[data-com]').forEach(b => b.onclick = () => { const c = Q.com(b.dataset.com); go(c.municipioId, c.id); });
-  p.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; renderPanel(); });
-  p.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy, b.dataset.msg || 'Copiado'));
-  initGallery(p);
+function renderCard(){
+  const card = $('#card');
+  card.innerHTML = state.com ? cardComunidade() : state.mun ? cardMunicipio() : cardGeral();
+  card.querySelector('.rt-map__card-body').scrollTop = 0;
+  card.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go || null));
+  card.querySelectorAll('[data-mun]').forEach(b => b.onclick = () => go(b.dataset.mun));
+  card.querySelectorAll('[data-com]').forEach(b => { const fn = () => { const c = Q.com(b.dataset.com); go(c.municipioId, c.id); }; b.onclick = fn; b.onkeydown = e => { if (e.key === 'Enter') fn(); }; });
+  card.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; renderCard(); });
+  card.querySelectorAll('[data-perfil]').forEach(b => b.onclick = () => openProfile(b.dataset.perfil));
+  card.querySelectorAll('[data-catalogo]').forEach(b => b.onclick = () => { F.mun = b.dataset.catalogo; $('#fMun').value = F.mun; renderCatalog(); document.getElementById('catalogo').scrollIntoView({ behavior:'smooth' }); });
+  const sh = card.querySelector('#cardShare'); if (sh) sh.onclick = () => copy(location.href, 'Link copiado');
 }
 
-function viewGeral(){
-  const totalPop = DB.municipios.reduce((s, m) => s + (Q.pop(m) || 0), 0);
-  return `<div class="panel-inner">
-    <div class="eyebrow">Visão geral</div>
-    <h2 class="p-title">${DB.municipios.length} municípios,<br>${DB.comunidades.length} comunidades.</h2>
-    <p class="p-text">Selecione um município para ver suas comunidades, iniciativas e leitura social. Os pinos numerados no mapa indicam as comunidades.</p>
-    <div class="kpis">
-      <div class="kpi"><strong>${DB.comunidades.length}</strong><span>comunidades mapeadas</span></div>
-      <div class="kpi"><strong>${new Set(DB.atuacoes.map(a => a.iniciativaId)).size}</strong><span>iniciativas distintas</span></div>
-      <div class="kpi"><strong>${Q.editais()}</strong><span>projetos do Edital Investe</span></div>
-      <div class="kpi"><strong>${totalPop ? fmtShort(totalPop) : '—'}</strong><span>habitantes nos 4 municípios</span><small>IBGE 2022</small></div>
+function cardGeral(){
+  const tot = DB.municipios.reduce((s, m) => s + (Q.pop(m) || 0), 0);
+  return `
+    <div class="rt-map__card-head"><span class="rt-pill">Visão geral</span><h3>${DB.municipios.length} municípios, ${DB.comunidades.length} comunidades</h3></div>
+    <div class="rt-map__card-body">
+      <div class="tr-kpis">
+        <div><strong>${DB.comunidades.length}</strong><span>comunidades</span></div>
+        <div><strong>${new Set(DB.atuacoes.map(a => a.iniciativaId)).size}</strong><span>iniciativas distintas</span></div>
+        <div><strong>${Q.editais() || '—'}</strong><span>projetos do Edital Investe</span></div>
+        <div><strong>${fmtShort(tot)}</strong><span>habitantes · IBGE 2022</span></div>
+      </div>
+      <div class="rt-group">
+        <div class="rt-group__head"><span class="rt-label">Municípios</span><span class="rt-count">${DB.municipios.length}</span></div>
+        <ul class="rt-list">${DB.municipios.map(m => `
+          <li class="rt-list__item rt-list__item--link" data-mun="${m.id}" tabindex="0" role="link"><span class="rt-dot" style="--rt-c:${m.cor}"></span><b>${esc(m.nome)}</b><small>${Q.atuDe(m.id).length} inic. →</small></li>`).join('')}</ul>
+      </div>
     </div>
-    <div class="block-title">Municípios</div>
-    ${DB.municipios.map(m => `
-      <button class="m-card" data-mun="${m.id}">
-        <span class="sw" style="background:${m.cor}"></span>
-        <div><b>${esc(m.nome)}</b><small>${Q.comDe(m.id).length || 'Sem'} comunidades · ${Q.atuDe(m.id).length} iniciativas${Q.pop(m) ? ' · ' + fmtShort(Q.pop(m)) + ' hab.' : ''}</small></div>
-        <span class="go">→</span>
-      </button>`).join('')}
-    <div class="note warn" style="margin-top:16px">As posições das comunidades no mapa são aproximadas e estão em validação pela equipe.</div>
-  </div>`;
+    <div class="rt-map__card-foot"><button class="rt-btn rt-btn--outline rt-btn--sm" data-catalogo="">Ver catálogo de comunidades ↓</button></div>`;
 }
 
-function viewMunicipio(){
-  const m = Q.mun(state.mun), coms = Q.comDe(m.id), atu = Q.atuDe(m.id), ed = Q.editais(m.id);
-  const tabs = [['comunidades','Comunidades'],['iniciativas','Iniciativas'],['analise','Análise']];
-  let body = '';
+function cardMunicipio(){
+  const m = Q.mun(state.mun), coms = Q.comDe(m.id), atu = Q.atuDe(m.id);
+  const tabs = [['comunidades', 'Comunidades'], ['iniciativas', 'Iniciativas'], ['analise', 'Leitura social']];
+  let body;
   if (state.tab === 'comunidades'){
-    body = coms.length ? coms.map(c => `
-      <button class="c-row" data-com="${c.id}">
-        <span class="c-num" style="background:${m.cor}">${Q.num(c)}</span><b>${esc(c.nome)}</b>
-        <small>${c.precisao === 'validada' ? 'validada' : 'aprox.'}</small><span>→</span>
-      </button>`).join('')
-      : `<div class="note">Comunidades deste município ainda não foram cadastradas na base.</div>`;
+    body = coms.length
+      ? `<ul class="rt-list rt-list--2col">${coms.map(c => `<li class="rt-list__item rt-list__item--link" data-com="${c.id}" tabindex="0" role="link"><span class="rt-num" style="--rt-c:${m.cor}">${Q.num(c)}</span><b title="${esc(c.nome)}">${esc(c.nome)}</b></li>`).join('')}</ul>`
+      : `<p class="rt-small">Comunidades em levantamento.</p>`;
   } else if (state.tab === 'iniciativas'){
-    body = `<div class="chips">${atu.map(a => `<span class="chip">${esc(Q.ini(a.iniciativaId)?.nome || a.iniciativaId)}${a.qtd ? ` <em>${a.qtd}</em>` : ''}</span>`).join('')}</div>
-      <div class="note" style="margin-top:14px">Números em destaque indicam a quantidade de projetos, quando informada.</div>`;
+    body = iniPorEixo(m.id);
   } else {
-    body = fieldsHtml(m.analise);
+    body = `<ul class="rt-list">${ANALISE.map(([k, l]) => `<li class="rt-list__item" style="display:block"><span class="rt-label">${l}</span><p style="margin-top:4px;font-size:13px">${txt(m.analise && m.analise[k])}</p></li>`).join('')}</ul>`;
   }
-  return `<div class="panel-inner">
-    ${crumbs()}
-    <div class="eyebrow">Município</div>
-    <h2 class="p-title">${esc(m.nome)}</h2><div class="p-bar" style="background:${m.cor}"></div>
-    <p class="p-text">${esc(m.resumo)}</p>
-    <div class="kpis">
-      <div class="kpi"><strong>${fmt(Q.pop(m))}</strong><span>habitantes</span><small>IBGE · Censo 2022</small></div>
-      <div class="kpi"><strong>${coms.length || '—'}</strong><span>comunidades no Radar</span></div>
-      <div class="kpi"><strong>${atu.length}</strong><span>iniciativas presentes</span></div>
-      <div class="kpi"><strong>${ed || '—'}</strong><span>projetos do Edital Investe</span></div>
+  return `
+    <div class="rt-map__card-head">
+      <div class="tr-card-top">${crumbs()}<button class="rt-close" data-go="" aria-label="Fechar">×</button></div>
+      <h3>${esc(m.nome)}</h3>
     </div>
-    <div class="ptabs">${tabs.map(([k, l]) => `<button class="ptab ${state.tab === k ? 'active' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
-    ${body}
-    <div class="coord"><span>Link direto deste município</span><button data-copy="${esc(location.href)}" data-msg="Link copiado">Copiar link</button></div>
-  </div>`;
+    <div class="rt-map__card-body">
+      <p class="tr-resumo">${esc(m.resumo || '')}</p>
+      <div class="tr-kpis">
+        <div><strong>${fmt(Q.pop(m))}</strong><span>habitantes · IBGE 2022</span></div>
+        <div><strong>${coms.length || '—'}</strong><span>comunidades</span></div>
+        <div><strong>${atu.length}</strong><span>iniciativas</span></div>
+        <div><strong>${Q.editais(m.id) || '—'}</strong><span>projetos de edital</span></div>
+      </div>
+      <div class="rt-tabs tr-card-tabs">${tabs.map(([k, l]) => `<button class="${state.tab === k ? 'is-active' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
+      ${body}
+    </div>
+    <div class="rt-map__card-foot">
+      ${coms.length ? `<button class="rt-btn rt-btn--dark rt-btn--sm" data-catalogo="${m.id}">Ver no catálogo ↓</button>` : ''}
+      <button class="rt-btn rt-btn--outline rt-btn--sm" id="cardShare">Copiar link</button>
+    </div>`;
 }
 
-function viewComunidade(){
+function cardComunidade(){
   const c = Q.com(state.com), m = Q.mun(c.municipioId), irmas = Q.comDe(m.id), idx = irmas.indexOf(c);
   const prev = irmas[(idx - 1 + irmas.length) % irmas.length], next = irmas[(idx + 1) % irmas.length];
-  const fotos = (c.fotos || []).filter(f => f && f.url);
-  const gallery = fotos.length
-    ? `<div class="gallery" data-gallery='${esc(JSON.stringify(fotos))}'><img alt="" src="${esc(fotos[0].url)}"><span class="g-cap">${esc(fotos[0].legenda || '')}</span>${fotos.length > 1 ? '<div class="g-nav"><button data-g="-1" aria-label="Anterior">‹</button><button data-g="1" aria-label="Próxima">›</button></div>' : ''}</div>`
-    : `<div class="gallery"><div class="ph" style="--c:${m.cor}"><span>GALERIA</span><b>${esc(c.nome)}</b><span style="margin-top:6px;letter-spacing:.04em">Fotos da localidade a cadastrar</span></div></div>`;
-  const iniCom = (c.iniciativas || []).map(id => Q.ini(id)).filter(Boolean);
-  const iniHtml = iniCom.length
-    ? `<div class="chips">${iniCom.map(i => `<span class="chip">${esc(i.nome)}</span>`).join('')}</div>`
-    : `<div class="note">O vínculo entre esta comunidade e as iniciativas ainda não foi cadastrado. No município de ${esc(m.nome)}, atuamos com:</div>
-       <div class="chips" style="margin-top:10px">${Q.atuDe(m.id).map(a => `<span class="chip">${esc(Q.ini(a.iniciativaId)?.nome || '')}</span>`).join('')}</div>`;
-  const coordTxt = c.lat != null ? `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}` : '';
-  return `<div class="panel-inner">
-    ${crumbs()}
-    ${gallery}
-    <span class="tag" style="background:${m.cor}">${esc(m.nome)}</span>
-    <span class="badge ${c.precisao === 'validada' ? 'ok' : ''}">${c.precisao === 'validada' ? '✓ Localização validada' : '◌ Localização aproximada'}</span>
-    <h2 class="p-title" style="margin-top:14px">${esc(c.nome)}</h2>
-    <p class="p-text">${c.resumo ? esc(c.resumo) : '<span style="color:#a7b0b9;font-style:italic">Resumo da localidade a cadastrar pela equipe.</span>'}</p>
-    <div class="block-title">O que fazemos aqui</div>${iniHtml}
-    <div class="block-title">Leitura social</div>${fieldsHtml(c.analise)}
-    ${coordTxt ? `<div class="coord"><span>📍 ${coordTxt}</span><button data-copy="${coordTxt}" data-msg="Coordenadas copiadas">Copiar</button></div>` : ''}
-    <div class="coord"><span>Link direto desta comunidade</span><button data-copy="${esc(location.href)}" data-msg="Link copiado">Copiar link</button></div>
-    ${c.atualizadoEm ? `<div class="note" style="margin-top:10px">Atualizado em ${esc(c.atualizadoEm)}</div>` : ''}
-    <div class="pn"><button data-com="${prev.id}">← ${esc(prev.nome)}</button><button data-com="${next.id}">${esc(next.nome)} →</button></div>
-  </div>`;
+  const foto = (c.fotos || [])[0];
+  const vinc = (c.vinculos || []).filter(v => Q.ini(v.iniciativaId));
+  const iniHtml = vinc.length
+    ? `<div class="rt-group"><div class="rt-group__head"><span class="rt-label">O que fazemos aqui</span><span class="rt-count">${vinc.length}</span></div>
+        <ul class="rt-list">${vinc.map(v => `<li class="rt-list__item"><span class="rt-dot" style="--rt-c:${Q.eixo(Q.ini(v.iniciativaId).eixo).cor}"></span><b>${esc(iniNome(Q.ini(v.iniciativaId)))}</b>${v.status ? `<small>${esc(STATUS[v.status] || v.status)}</small>` : ''}</li>`).join('')}</ul></div>`
+    : `<div class="rt-group"><div class="rt-group__head"><span class="rt-label">Iniciativas no município</span><span class="rt-count">${Q.atuDe(m.id).length}</span></div>${iniPorEixo(m.id)}</div>`;
+  const viz = Q.vizinhas(c, 3);
+  return `
+    <div class="rt-map__card-head">
+      <div class="tr-card-top">${crumbs()}<button class="rt-close" data-go="${m.id}" aria-label="Fechar">×</button></div>
+      <h3>${esc(c.nome)}</h3>
+    </div>
+    <div class="rt-map__card-body">
+      ${foto && foto.url ? `<div class="tr-photo"><img alt="${esc(foto.legenda || c.nome)}" src="${esc(foto.url)}"></div>` : ''}
+      <p class="tr-resumo"><span class="rt-pill rt-pill--color" style="--rt-c:${m.cor}">${esc(m.nome)}</span>${c.tipo ? ` <span class="rt-pill">${esc(c.tipo)}</span>` : ''}</p>
+      ${c.resumo ? `<p class="tr-resumo">${esc(c.resumo)}</p>` : ''}
+      ${iniHtml}
+      ${viz.length ? `<div class="rt-group"><div class="rt-group__head"><span class="rt-label">Comunidades vizinhas</span></div>
+        <ul class="rt-list">${viz.map(({ o, d }) => `<li class="rt-list__item rt-list__item--link" data-com="${o.id}" tabindex="0" role="link"><span class="rt-num" style="--rt-c:${Q.mun(o.municipioId).cor}">${Q.num(o)}</span><b>${esc(o.nome)}</b><small>${fmtKm(d)}</small></li>`).join('')}</ul></div>` : ''}
+    </div>
+    <div class="rt-map__card-foot">
+      <button class="rt-btn rt-btn--icon rt-btn--outline rt-btn--sm" data-com="${prev.id}" aria-label="Comunidade anterior" title="${esc(prev.nome)}" style="flex:none;width:34px">‹</button>
+      <button class="rt-btn rt-btn--dark rt-btn--sm" data-perfil="${c.id}">Ver perfil completo →</button>
+      <button class="rt-btn rt-btn--icon rt-btn--outline rt-btn--sm" data-com="${next.id}" aria-label="Próxima comunidade" title="${esc(next.nome)}" style="flex:none;width:34px">›</button>
+    </div>`;
 }
-function initGallery(root){
-  const g = root.querySelector('[data-gallery]'); if (!g) return;
-  const fotos = JSON.parse(g.dataset.gallery); let i = 0;
-  g.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
-    i = (i + Number(b.dataset.g) + fotos.length) % fotos.length;
-    g.querySelector('img').src = fotos[i].url; g.querySelector('.g-cap').textContent = fotos[i].legenda || '';
+
+/* =========================================================
+   PERFIL COMPLETO DA COMUNIDADE (painel lateral grande)
+   ========================================================= */
+let lastFocus = null;
+function openProfile(id){
+  const c = Q.com(id); if (!c) return;
+  if (state.com !== id) go(c.municipioId, id);
+  state.perfil = id; syncUrl();
+  renderProfile(c);
+  lastFocus = document.activeElement;
+  $('#sheet').classList.add('is-open'); $('#sheetBg').classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+  $('#sheet').querySelector('.tr-sheet__body').scrollTop = 0;
+  setTimeout(() => $('#shClose').focus(), 50);
+}
+function closeProfile(){
+  if (!state.perfil) return;
+  state.perfil = null; syncUrl();
+  $('#sheet').classList.remove('is-open'); $('#sheetBg').classList.remove('is-open');
+  document.body.style.overflow = '';
+  if (lastFocus) lastFocus.focus({ preventScroll:true });
+}
+function renderProfile(c){
+  const m = Q.mun(c.municipioId), irmas = Q.comDe(m.id), idx = irmas.indexOf(c);
+  const prev = irmas[(idx - 1 + irmas.length) % irmas.length], next = irmas[(idx + 1) % irmas.length];
+  const foto = (c.fotos || []).find(f => f && f.url);
+  const vinc = (c.vinculos || []).filter(v => Q.ini(v.iniciativaId));
+  const tl = [...(c.timeline || [])].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  const fotos = (c.fotos || []).filter(f => f && f.url);
+  const viz = Q.vizinhas(c, 4);
+  const dSede = c.lat != null ? fmtKm(km(c, CONFIG.SEDE)) : '—';
+  const ctx = c.contexto || {};
+
+  $('#sheet').innerHTML = `
+    <div class="tr-sheet__bar">
+      <button class="rt-btn rt-btn--outline rt-btn--sm" id="shBack">← Voltar ao mapa</button>
+      <span class="grow"></span>
+      <button class="rt-btn rt-btn--outline rt-btn--sm" id="shShare">Copiar link</button>
+      <button class="rt-close" id="shClose" aria-label="Fechar perfil">×</button>
+    </div>
+    <div class="tr-sheet__body">
+      <div class="tr-cover" style="--c:${m.cor}">
+        ${foto ? `<img alt="${esc(foto.legenda || c.nome)}" src="${esc(foto.url)}">` : ''}
+        <div><span class="rt-pill rt-pill--color" style="--rt-c:${m.cor}">${esc(m.nome)}</span><h2>${esc(c.nome)}</h2>${c.tipo ? `<p>${esc(c.tipo)}</p>` : ''}</div>
+      </div>
+      <div class="tr-facts">
+        <div class="tr-fact"><span>Município</span><b>${esc(short(m.nome))}</b></div>
+        <div class="tr-fact"><span>Tipo</span><b>${c.tipo ? esc(c.tipo) : '—'}</b></div>
+        <div class="tr-fact"><span>Iniciativas</span><b>${vinc.length || Q.atuDe(m.id).length}${vinc.length ? '' : ' no município'}</b></div>
+        <div class="tr-fact"><span>Distância da sede</span><b>${dSede}</b></div>
+      </div>
+      <div class="tr-pbody">
+        <div>
+          <div class="tr-blk"><h3>Sobre a localidade</h3>
+            <p class="lead">${txt(c.resumo)}</p>
+            <div class="tr-kv">
+              <div><b>Características</b><p>${txt(c.caracteristicas)}</p></div>
+              <div><b>Vocação econômica</b><p>${txt(c.vocacao)}</p></div>
+            </div>
+          </div>
+          <div class="tr-blk"><h3>O que fazemos aqui <small>${vinc.length ? vinc.length + ' iniciativa' + (vinc.length > 1 ? 's' : '') : 'no município'}</small></h3>
+            ${vinc.length
+              ? `<div class="tr-vinc">${vinc.map(v => { const i = Q.ini(v.iniciativaId); return `<div style="--c:${Q.eixo(i.eixo).cor}"><i></i><span><b>${esc(iniNome(i))}</b>${v.periodo ? `<small>${esc(v.periodo)}</small>` : ''}${v.descricao ? `<p>${esc(v.descricao)}</p>` : ''}</span>${v.status ? `<span class="rt-pill ${v.status === 'ativo' ? 'rt-pill--ok' : ''}">${esc(STATUS[v.status] || v.status)}</span>` : '<span></span>'}</div>`; }).join('')}</div>`
+              : iniPorEixo(m.id)}
+          </div>
+          <div class="tr-blk"><h3>Linha do tempo <small>${tl.length ? tl.length + ' registro' + (tl.length > 1 ? 's' : '') : ''}</small></h3>
+            ${tl.length ? `<div class="tr-tl" style="--c:${m.cor}">${tl.map(t => `<div><time>${esc(fmtDate(t.data))}${t.tipo ? ' · ' + esc(t.tipo) : ''}</time><b>${esc(t.titulo)}</b>${t.descricao ? `<p>${esc(t.descricao)}</p>` : ''}</div>`).join('')}</div>` : `<p class="lead"><span class="tr-empty">Em levantamento</span></p>`}
+          </div>
+          <div class="tr-blk"><h3>Leitura social</h3>
+            <div class="tr-kv">${ANALISE.map(([k, l]) => `<div><b>${l}</b><p>${txt(c.analise && c.analise[k])}</p></div>`).join('')}</div>
+          </div>
+          ${fotos.length ? `<div class="tr-blk"><h3>Galeria <small>${fotos.length} foto${fotos.length > 1 ? 's' : ''}</small></h3><div class="tr-gal">${fotos.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img alt="${esc(f.legenda || c.nome)}" loading="lazy" src="${esc(f.url)}"></a>`).join('')}</div></div>` : ''}
+        </div>
+        <aside>
+          <div class="tr-blk tr-ctx"><h3>Contexto</h3>
+            ${ctx.populacao ? `<strong>${fmt(ctx.populacao)}</strong><span>habitantes na comunidade${ctx.fonte ? ' · ' + esc(ctx.fonte) : ''}</span>` : ''}
+            <strong>${fmt(Q.pop(m))}</strong><span>habitantes em ${esc(short(m.nome))} · IBGE 2022</span>
+          </div>
+          ${viz.length ? `<div class="tr-blk"><h3>Vizinhas</h3><ul class="rt-list">${viz.map(({ o, d }) => `<li class="rt-list__item rt-list__item--link" data-pf="${o.id}" tabindex="0" role="link"><span class="rt-num" style="--rt-c:${Q.mun(o.municipioId).cor}">${Q.num(o)}</span><b>${esc(o.nome)}</b><small>${fmtKm(d)}</small></li>`).join('')}</ul><p class="rt-small" style="margin-top:8px">Distância em linha reta.</p></div>` : ''}
+        </aside>
+      </div>
+      <div class="tr-pn">
+        <button data-pf="${prev.id}"><small>← Anterior</small><b>${esc(prev.nome)}</b></button>
+        <button data-pf="${next.id}"><small>Próxima →</small><b>${esc(next.nome)}</b></button>
+      </div>
+    </div>`;
+  $('#shClose').onclick = closeProfile;
+  $('#shBack').onclick = () => { closeProfile(); document.getElementById('mapa').scrollIntoView({ behavior:'smooth' }); };
+  $('#shShare').onclick = () => copy(location.href, 'Link do perfil copiado');
+  $('#sheet').querySelectorAll('[data-pf]').forEach(b => { const fn = () => openProfile(b.dataset.pf); b.onclick = fn; b.onkeydown = e => { if (e.key === 'Enter') fn(); }; });
+}
+
+/* =========================================================
+   CATÁLOGO
+   ========================================================= */
+const F = { q:'', mun:'', tipo:'', view:'cards' };
+function initCatalog(){
+  $('#fMun').innerHTML = `<option value="">Todos os municípios</option>` + DB.municipios.filter(m => Q.comDe(m.id).length).map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('');
+  const tipos = [...new Set(DB.comunidades.map(c => c.tipo).filter(Boolean))].sort();
+  if (tipos.length){ $('#fTipo').innerHTML = `<option value="">Todos os tipos</option>` + tipos.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join(''); $('#fTipo').hidden = false; }
+  $('#fQ').oninput = e => { F.q = e.target.value; renderCatalog(); };
+  $('#fMun').onchange = e => { F.mun = e.target.value; renderCatalog(); };
+  $('#fTipo').onchange = e => { F.tipo = e.target.value; renderCatalog(); };
+  $('#vToggle').querySelectorAll('button').forEach(b => b.onclick = () => { F.view = b.dataset.v; $('#vToggle').querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b)); renderCatalog(); });
+}
+function renderCatalog(){
+  const q = norm(F.q);
+  const list = DB.comunidades.filter(c => (!F.mun || c.municipioId === F.mun) && (!F.tipo || c.tipo === F.tipo) && (!q || norm(c.nome).includes(q)));
+  $('#count').textContent = `${list.length} de ${DB.comunidades.length} comunidades`;
+  const out = $('#results2');
+  if (!list.length){ out.innerHTML = `<p class="rt-small">Nenhuma comunidade encontrada.</p>`; return; }
+  if (F.view === 'cards'){
+    out.innerHTML = `<div class="tr-grid">${list.map(c => {
+      const m = Q.mun(c.municipioId), foto = (c.fotos || []).find(f => f && f.url), nv = (c.vinculos || []).length;
+      return `<button class="tr-ccard" data-pf="${c.id}" style="--c:${m.cor}">
+        <div class="tr-ccard__img">${foto ? `<img alt="" loading="lazy" src="${esc(foto.url)}">` : ''}<span class="tr-ccard__num">${Q.num(c)}</span><span class="tr-ccard__mun">${esc(short(m.nome))}</span></div>
+        <div class="tr-ccard__body"><b>${esc(c.nome)}</b>${c.tipo ? `<span class="rt-pill" style="align-self:flex-start">${esc(c.tipo)}</span>` : ''}
+          <div class="tr-ccard__foot"><span>${nv ? nv + ' iniciativa' + (nv > 1 ? 's' : '') : Q.atuDe(m.id).length + ' iniciativas no município'}</span><span>→</span></div></div>
+      </button>`; }).join('')}</div>`;
+  } else {
+    out.innerHTML = `<div class="rt-table-wrap"><table class="rt-table">
+      <thead><tr><th>#</th><th>Comunidade</th><th>Município</th><th>Tipo</th><th>Iniciativas</th><th>Distância da sede</th><th></th></tr></thead>
+      <tbody>${list.map(c => { const m = Q.mun(c.municipioId); return `<tr class="is-link" data-pf="${c.id}" tabindex="0">
+        <td><span class="rt-num" style="--rt-c:${m.cor}">${Q.num(c)}</span></td>
+        <td><span class="tr-name">${esc(c.nome)}</span></td><td>${esc(m.nome)}</td><td>${c.tipo ? esc(c.tipo) : '—'}</td>
+        <td>${(c.vinculos || []).length || '—'}</td><td>${c.lat != null ? fmtKm(km(c, CONFIG.SEDE)) : '—'}</td><td style="text-align:right;color:#8b9198">→</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  out.querySelectorAll('[data-pf]').forEach(el => { const fn = () => openProfile(el.dataset.pf); el.onclick = fn; el.onkeydown = e => { if (e.key === 'Enter') fn(); }; });
+}
+
+/* =========================================================
+   COMPARATIVO
+   ========================================================= */
+function renderCmpMun(){
+  const max = Math.max(...DB.municipios.map(m => Q.atuDe(m.id).length), 1);
+  $('#tblMun').innerHTML = `
+    <thead><tr><th>Município</th><th>População (2022)</th><th>Comunidades</th><th>Iniciativas</th><th>Presença relativa</th><th>Projetos de edital</th></tr></thead>
+    <tbody>${DB.municipios.map(m => { const n = Q.atuDe(m.id).length; return `<tr class="is-link" data-mun="${m.id}" tabindex="0">
+      <td><span class="tr-name"><span class="rt-dot" style="--rt-c:${m.cor}"></span>${esc(m.nome)}</span></td>
+      <td class="rt-table__num">${fmt(Q.pop(m))}</td><td class="rt-table__num">${Q.comDe(m.id).length || '—'}</td>
+      <td class="rt-table__num">${n}</td><td><div class="tr-mini"><div style="width:${n / max * 100}%;background:${m.cor}"></div></div></td>
+      <td class="rt-table__num">${Q.editais(m.id) || '—'}</td></tr>`; }).join('')}</tbody>`;
+  $('#tblMun').querySelectorAll('[data-mun]').forEach(r => { const fn = () => go(r.dataset.mun, null, { scroll:true }); r.onclick = fn; r.onkeydown = e => { if (e.key === 'Enter') fn(); }; });
+}
+const CMP = [];
+function renderCmpPick(){
+  if (!CMP.length) CMP.push(...DB.comunidades.slice(0, 3).map(c => c.id));
+  const opts = sel => `<option value="">— nenhuma —</option>` + DB.municipios.filter(m => Q.comDe(m.id).length).map(m =>
+    `<optgroup label="${esc(m.nome)}">${Q.comDe(m.id).map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</optgroup>`).join('');
+  $('#cmpPick').innerHTML = [0, 1, 2].map(i => `<select class="rt-select" data-i="${i}" aria-label="Comunidade ${i + 1}">${opts(CMP[i] || '')}</select>`).join('');
+  $('#cmpPick').querySelectorAll('select').forEach(s => s.onchange = () => { CMP[Number(s.dataset.i)] = s.value; renderCmpCom(); });
+  renderCmpCom();
+}
+function renderCmpCom(){
+  const cs = CMP.map(id => id && Q.com(id)).filter(Boolean);
+  if (!cs.length){ $('#tblCom').innerHTML = `<tbody><tr><td class="tr-empty">Selecione ao menos uma comunidade.</td></tr></tbody>`; return; }
+  const row = (l, fn) => `<tr><th>${l}</th>${cs.map(c => `<td>${fn(c)}</td>`).join('')}</tr>`;
+  const t = v => v ? esc(v) : '<span class="tr-empty">Em levantamento</span>';
+  $('#tblCom').innerHTML = `
+    <thead><tr><th></th>${cs.map(c => { const m = Q.mun(c.municipioId); return `<th style="border-top:3px solid ${m.cor}"><b>${esc(c.nome)}</b><small>${esc(m.nome)}</small></th>`; }).join('')}</tr></thead>
+    <tbody>
+      ${row('Tipo', c => t(c.tipo))}
+      ${row('Vocação econômica', c => t(c.vocacao))}
+      ${row('Iniciativas na comunidade', c => `<span class="tr-big">${(c.vinculos || []).length || '—'}</span>`)}
+      ${row('Iniciativas no município', c => `<span class="tr-big">${Q.atuDe(c.municipioId).length}</span>`)}
+      ${row('Registros na linha do tempo', c => `<span class="tr-big">${(c.timeline || []).length || '—'}</span>`)}
+      ${row('Principais demandas', c => t(c.analise && c.analise.demandas))}
+      ${row('Relacionamento', c => t(c.analise && c.analise.relacionamento))}
+      ${row('Distância da sede', c => c.lat != null ? fmtKm(km(c, CONFIG.SEDE)) : '—')}
+      ${row('', c => `<button class="rt-btn rt-btn--outline rt-btn--sm" data-pf="${c.id}">Ver perfil →</button>`)}
+    </tbody>`;
+  $('#tblCom').querySelectorAll('[data-pf]').forEach(b => b.onclick = () => openProfile(b.dataset.pf));
+}
+function initCmp(){
+  $('#cmpToggle').querySelectorAll('button').forEach(b => b.onclick = () => {
+    $('#cmpToggle').querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
+    $('#cmpMun').hidden = b.dataset.c !== 'mun'; $('#cmpCom').hidden = b.dataset.c !== 'com';
   });
 }
 
 /* =========================================================
-   RENDER – LEGENDA, COMPARATIVO, DIRETÓRIO, HERO
-   ========================================================= */
-function renderLegend(){
-  $('#legend').innerHTML = `<b>LEGENDA</b>${DB.municipios.map(m => `<div><i style="background:${m.cor}"></i>${esc(m.nome)} · ${Q.comDe(m.id).length} com.</div>`).join('')}
-    <div class="warn">◌ Pinos em posição aproximada, em validação.</div>`;
-}
-function renderHero(){
-  $('#hsMun').textContent = String(DB.municipios.length).padStart(2, '0');
-  $('#hsCom').textContent = DB.comunidades.filter(c => c.lat != null).length;
-  const tot = DB.municipios.reduce((s, m) => s + (Q.pop(m) || 0), 0);
-  $('#hsPop').textContent = tot ? fmtShort(tot) : '—';
-}
-function renderCompare(){
-  const max = Math.max(...DB.municipios.map(m => Q.atuDe(m.id).length), 1);
-  $('#cmp').innerHTML = `
-    <thead><tr><th>Município</th><th>População (2022)</th><th>Comunidades</th><th>Iniciativas</th><th>Presença relativa</th><th>Projetos Edital</th></tr></thead>
-    <tbody>${DB.municipios.map(m => {
-      const n = Q.atuDe(m.id).length;
-      return `<tr data-mun="${m.id}">
-        <td><span class="name"><i style="background:${m.cor}"></i>${esc(m.nome)}</span></td>
-        <td class="num">${fmt(Q.pop(m))}</td>
-        <td class="num">${Q.comDe(m.id).length || '—'}</td>
-        <td class="num">${n}</td>
-        <td><div class="mini"><div style="width:${(n / max) * 100}%;background:${m.cor}"></div></div></td>
-        <td class="num">${Q.editais(m.id) || '—'}</td></tr>`;
-    }).join('')}</tbody>`;
-  $('#cmp').querySelectorAll('[data-mun]').forEach(r => r.onclick = () => go(r.dataset.mun, null, { scroll:true }));
-}
-function renderDirFilter(){
-  $('#dirFilter').innerHTML = `<option value="">Todos os municípios</option>` +
-    DB.municipios.filter(m => Q.comDe(m.id).length).map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('');
-}
-function renderDir(){
-  const f = norm($('#dirSearch').value), mf = $('#dirFilter').value;
-  const list = DB.comunidades.filter(c => (!mf || c.municipioId === mf) && (!f || norm(c.nome).includes(f)));
-  $('#dir').innerHTML = list.length ? list.map(c => {
-    const m = Q.mun(c.municipioId), foto = (c.fotos || [])[0];
-    return `<button class="d-card" data-com="${c.id}" style="--c:${m.cor}">
-      <div class="d-img">${foto ? `<img alt="" src="${esc(foto.url)}">` : ''}<span>${Q.num(c)}</span></div>
-      <div class="d-body"><b>${esc(c.nome)}</b><small>${esc(m.nome)}</small></div>
-    </button>`;
-  }).join('') : `<div class="note">Nenhuma comunidade encontrada.</div>`;
-  $('#dir').querySelectorAll('[data-com]').forEach(b => b.onclick = () => { const c = Q.com(b.dataset.com); go(c.municipioId, c.id, { scroll:true }); });
-}
-
-/* =========================================================
-   CABEÇALHO
+   CABEÇALHO (sempre branco) e GUIA DA PÁGINA
    ========================================================= */
 function initHeader(){
-  const h = $('#header'), hero = $('#hero');
-  const onScroll = () => h.classList.toggle('solid', window.scrollY > hero.offsetHeight - 80);
-  window.addEventListener('scroll', onScroll, { passive:true }); onScroll();
-  $('#burger').onclick = () => $('#nav').classList.toggle('open');
+  $('#burger').onclick = () => $('#nav').classList.toggle('is-open');
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.remove('is-open')));
+}
+function initGuide(){
+  const dock = $('#pgDock'), panel = $('#pgPanel'), list = $('#pgList'), pct = $('#pgPct'), top = $('#topo');
+  const rings = [...document.querySelectorAll('.pg-ring__val')];
+  const sections = [...document.querySelectorAll('[data-guide]')];
+  let active = 0, open = false;
+  list.innerHTML = sections.map((s, i) => `<a href="#${s.id}" data-i="${i}">${esc(s.dataset.guide)}</a>`).join('');
+  const links = [...list.querySelectorAll('a')];
+  function setOpen(o){
+    open = o; panel.hidden = !o; dock.setAttribute('aria-expanded', String(o)); update();
+    if (o) $('#pgClose').focus({ preventScroll:true }); else if (dock.classList.contains('is-on')) dock.focus({ preventScroll:true });
+  }
+  const goTo = i => { const s = sections[Math.max(0, Math.min(sections.length - 1, i))]; if (s) s.scrollIntoView({ behavior:'smooth' }); };
+  function update(){
+    const y = window.scrollY, past = y > top.offsetHeight * .4, mark = y + window.innerHeight * .4;
+    active = 0; sections.forEach((s, i) => { if (s.offsetTop <= mark) active = i; });
+    links.forEach((a, i) => { a.classList.toggle('is-active', i === active); a.classList.toggle('is-done', i < active); });
+    $('#pgPrev').disabled = active === 0; $('#pgNext').disabled = active === sections.length - 1;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? Math.min(100, Math.max(0, y / max * 100)) : 0;
+    rings.forEach(r => r.setAttribute('stroke-dasharray', `${p.toFixed(1)} 100`));
+    pct.textContent = Math.round(p) + '%';
+    dock.classList.toggle('is-on', past && !open);
+  }
+  dock.onclick = () => setOpen(true);
+  $('#pgClose').onclick = () => setOpen(false);
+  $('#pgPrev').onclick = () => goTo(active - 1);
+  $('#pgNext').onclick = () => goTo(active + 1);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !state.perfil) setOpen(false); });
+  let ticking = false;
+  window.addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { update(); ticking = false; }); }, { passive:true });
+  window.addEventListener('resize', update);
+  update();
 }
 
 /* =========================================================
@@ -756,23 +1088,24 @@ function initHeader(){
    ========================================================= */
 (async function start(){
   initHeader();
+  initGuide();
   DB = await loadData();
-  initMap();
-  buildPins();
-  renderLegend(); renderDirFilter(); renderDir();
-  $('#dirSearch').addEventListener('input', renderDir);
-  $('#dirFilter').addEventListener('change', renderDir);
+  initMap(); buildPins(); initSearch(); initCatalog(); initCmp();
+  renderStats(); renderCatalog(); renderCmpMun(); renderCmpPick();
+  $('#sheetBg').onclick = closeProfile;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.perfil) closeProfile(); });
 
   const qs = new URLSearchParams(location.search);
-  const qMun = Q.mun(qs.get('id')) ? qs.get('id') : null;
   const qCom = Q.com(qs.get('comunidade')) ? qs.get('comunidade') : null;
-  const startMun = qCom ? Q.com(qCom).municipioId : qMun;
-
-  go(startMun, qCom);
-  renderHero(); renderCompare();
+  const qMunRaw = qs.get('id') || qs.get('territorio');
+  const qMun = qCom ? Q.com(qCom).municipioId : (Q.mun(qMunRaw) ? qMunRaw : null);
+  go(qMun, qCom);
+  if (qCom && qs.has('perfil')) openProfile(qCom);
+  else if (qCom || qMun) setTimeout(() => document.getElementById('mapa').scrollIntoView(), 50);
 
   await Promise.all([loadBoundaries(), loadPopulation()]);
-  restyle(); renderHero(); renderCompare(); renderLegend(); renderPanel(); frame();
+  restyle(); renderStats(); renderCmpMun(); renderCard(); frame();
+  if (state.perfil) renderProfile(Q.com(state.perfil));
 })();
 </script>
 </body>
