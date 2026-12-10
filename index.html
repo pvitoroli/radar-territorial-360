@@ -133,46 +133,58 @@
 .hm-com-head h3{font-size:18px;font-weight:800;flex:1}
 
 /* =========================================================
-   GUIA DA PÁGINA · inteligente e recolhível
-   - fica no topo, logo abaixo do cabeçalho, sempre COMPACTO
-     (uma cápsula com a seção atual e o progresso da leitura);
-   - só abre a lista de seções quando o usuário clica;
-   - fecha sozinho ao escolher uma seção, ao clicar fora ou com Esc;
-   - some ao rolar para baixo (leitura) e volta ao rolar para cima;
-   - o botão × recolhe para uma aba lateral mínima; a escolha fica salva.
+   GUIA DA PÁGINA · padrão do site
+   FECHADO: dock cinza presa à borda esquerda, no canto inferior,
+            com um anel que se preenche conforme a página avança.
+   ABERTO:  ao clicar na dock, o guia completo abre no mesmo lugar
+            (canto inferior esquerdo), com a seção atual, a lista de
+            seções e os botões anterior/próxima. Fica aberto enquanto
+            o usuário navega e fecha pelo × (ou Esc), voltando à dock.
    ========================================================= */
-.pg{position:fixed;top:80px;left:50%;z-index:950;transform:translate(-50%,-14px);opacity:0;pointer-events:none;transition:opacity .3s,transform .35s cubic-bezier(.2,.7,.2,1)}
-.pg.is-on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.pg.is-away{opacity:0;transform:translate(-50%,-14px);pointer-events:none}
-.pg__bar{display:flex;align-items:center;gap:4px;height:42px;padding:4px;border:1px solid rgba(0,0,0,.06);border-radius:999px;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 2px 6px rgba(20,20,20,.05),0 14px 34px rgba(20,20,20,.12)}
-.pg__btn{display:flex;align-items:center;gap:10px;height:34px;padding:0 12px 0 10px;border:0;border-radius:999px;background:transparent;font-size:12.5px;font-weight:700;color:#1f2328;transition:background .2s}
-.pg__btn:hover{background:#f1f2f3}
-.pg__ring{position:relative;width:22px;height:22px;flex:none}
-.pg__ring svg{width:22px;height:22px;transform:rotate(-90deg)}
-.pg__ring circle{fill:none;stroke-width:3}
-.pg__label{font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#8b9198}
-.pg__current{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pg__chev{font-size:11px;color:#8b9198;transition:transform .25s}
-.pg.is-open .pg__chev{transform:rotate(180deg)}
-.pg__nav{display:flex;gap:2px}
-.pg__nav button{width:34px;height:34px;border:0;border-radius:50%;background:transparent;font-size:14px;color:#555b63;transition:background .2s}
-.pg__nav button:hover:not(:disabled){background:#f1f2f3;color:#1f2328}
-.pg__nav button:disabled{opacity:.3;cursor:default}
-.pg__sep{width:1px;height:20px;background:#e7e8ea;margin:0 2px}
-.pg__hide{width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:#8b9198;font-size:16px}
-.pg__hide:hover{background:#f1f2f3;color:#1f2328}
-.pg__panel{position:absolute;top:50px;left:50%;transform:translateX(-50%);width:300px;padding:8px;border:1px solid #e7e8ea;border-radius:18px;background:rgba(255,255,255,.98);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 2px 6px rgba(20,20,20,.05),0 18px 44px rgba(20,20,20,.14);animation:pg-in .2s ease}
-.pg__panel a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:600;color:#555b63;transition:background .15s,color .15s}
-.pg__panel a i{font:800 10.5px Manrope,sans-serif;font-style:normal;color:#a9aeb4;letter-spacing:.06em;width:18px}
-.pg__panel a:hover{background:#f1f2f3;color:#1f2328}
-.pg__panel a.is-active{background:#fff1ec;color:#1f2328}
-.pg__panel a.is-active i{color:#ff4d1f}
-.pg__hint{display:block;padding:8px 12px 4px;font-size:11px;color:#a9aeb4;border-top:1px solid #f1f2f3;margin-top:6px}
-@keyframes pg-in{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
-/* aba mínima, quando o usuário recolhe o guia */
-.pg-tab{position:fixed;top:50%;left:0;z-index:950;transform:translate(-100%,-50%);display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 12px;border:0;border-radius:0 999px 999px 0;background:#414141;color:#fff;font-size:12px;font-weight:700;box-shadow:0 10px 26px rgba(0,0,0,.18);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
-.pg-tab.is-on{transform:translate(0,-50%)}
-.pg-tab:hover{background:#383838}
+/* anel de progresso (usado na dock e no painel) */
+.pg-ring{position:relative;display:grid;place-items:center;flex:none}
+.pg-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.pg-ring circle{fill:none;stroke-width:3;transition:stroke-dasharray .25s linear}
+.pg-ring__icon{display:grid;gap:2.5px;width:11px}
+.pg-ring__icon i{display:block;height:1.6px;border-radius:2px;background:currentColor}
+.pg-ring__icon i:nth-child(2){width:72%}
+
+/* dock fechada */
+.pg-dock{position:fixed;left:0;bottom:28px;z-index:950;display:flex;align-items:center;gap:10px;height:52px;padding:0 14px 0 14px;border:0;border-radius:0 999px 999px 0;background:#414141;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.2);transform:translateX(-110%);transition:transform .4s cubic-bezier(.2,.7,.2,1),background .2s}
+.pg-dock.is-on{transform:translateX(0)}
+.pg-dock:hover{background:#383838}
+.pg-dock .pg-ring{width:32px;height:32px}
+.pg-dock .pg-ring circle.pg-ring__track{stroke:rgba(255,255,255,.18)}
+.pg-dock .pg-ring circle.pg-ring__val{stroke:#ff4d1f}
+.pg-dock__tip{position:absolute;left:calc(100% + 10px);top:50%;transform:translate(-4px,-50%);padding:6px 10px;border-radius:8px;background:#414141;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.pg-dock:hover .pg-dock__tip,.pg-dock:focus-visible .pg-dock__tip{opacity:1;transform:translate(0,-50%)}
+
+/* painel aberto (mesma posição da dock) */
+.pg-panel{position:fixed;left:16px;bottom:28px;z-index:960;width:318px;max-height:calc(100vh - 140px);display:flex;flex-direction:column;border:1px solid #e7e8ea;border-radius:20px;background:rgba(255,255,255,.98);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 2px 6px rgba(20,20,20,.06),0 22px 50px rgba(20,20,20,.18);overflow:hidden;transform-origin:bottom left;animation:pg-open .28s cubic-bezier(.2,.7,.2,1)}
+.pg-panel[hidden]{display:none}
+@keyframes pg-open{from{opacity:0;transform:translateX(-12px) scale(.94)}to{opacity:1;transform:none}}
+.pg-panel__head{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 16px;background:#414141;color:#fff}
+.pg-panel__head .pg-ring{width:38px;height:38px}
+.pg-panel__head .pg-ring circle.pg-ring__track{stroke:rgba(255,255,255,.18)}
+.pg-panel__head .pg-ring circle.pg-ring__val{stroke:#ff4d1f}
+.pg-panel__head .pg-ring b{font:800 10px Manrope,sans-serif;letter-spacing:-.02em}
+.pg-panel__title{flex:1;min-width:0}
+.pg-panel__title small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#a9a9a9}
+.pg-panel__title b{display:block;font:800 15px Manrope,sans-serif;letter-spacing:-.02em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-close{width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:17px;line-height:1;flex:none;transition:background .2s}
+.pg-close:hover{background:rgba(255,255,255,.2)}
+.pg-list{flex:1;overflow-y:auto;padding:8px;scrollbar-width:thin}
+.pg-list a{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:600;color:#555b63;transition:background .15s,color .15s}
+.pg-list a i{font:800 10.5px Manrope,sans-serif;font-style:normal;color:#b3b8bd;letter-spacing:.06em;width:18px}
+.pg-list a:hover{background:#f1f2f3;color:#1f2328}
+.pg-list a.is-done i{color:#8b9198}
+.pg-list a.is-active{background:#fff1ec;color:#1f2328}
+.pg-list a.is-active i{color:#ff4d1f}
+.pg-list a.is-active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#ff4d1f}
+.pg-panel__foot{display:flex;gap:6px;padding:10px;border-top:1px solid #f1f2f3;background:#fbfbfa}
+.pg-panel__foot button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;border:1px solid #e7e8ea;border-radius:999px;background:#fff;font-size:12px;font-weight:700;color:#1f2328;transition:border-color .2s,background .2s}
+.pg-panel__foot button:hover:not(:disabled){border-color:#c9ced3}
+.pg-panel__foot button:disabled{opacity:.35;cursor:default}
 
 /* ---------- responsivo ---------- */
 @media (max-width:1024px){.hm-radar{width:min(420px,80vw);margin:24px auto 0}.hm-analytics{grid-template-columns:1fr}}
@@ -181,13 +193,14 @@
   .hm-side{position:relative;top:auto;left:auto;width:auto;max-height:none;padding:40px var(--rt-pad,20px) 20px;background:#f6f6f5}
   .hm-mapbox{position:relative;height:60vh;min-height:380px}
   .hm-veil{display:none}
-  .pg__label,.pg__nav,.pg__sep{display:none}
-  .pg{top:76px}
-  .pg__panel{width:min(300px,calc(100vw - 24px))}
 }
 @media (min-width:861px){.hm-mapbox{position:absolute;inset:0}}
-@media (max-width:560px){.hm-bar-row{grid-template-columns:110px 1fr 28px}}
-@media (prefers-reduced-motion:reduce){.hm-glow,.hm-radar .sweep,.hm-radar .blip{animation:none}}
+@media (max-width:560px){
+  .hm-bar-row{grid-template-columns:110px 1fr 28px}
+  .pg-dock{bottom:18px;height:46px}
+  .pg-panel{left:10px;bottom:18px;width:calc(100vw - 20px);max-width:340px}
+}
+@media (prefers-reduced-motion:reduce){.hm-glow,.hm-radar .sweep,.hm-radar .blip,.pg-panel{animation:none}}
 </style>
 </head>
 <body>
@@ -217,24 +230,30 @@
 </header>
 
 <!-- ================= GUIA DA PÁGINA ================= -->
-<div class="pg" id="pg">
-  <div class="pg__bar">
-    <button class="pg__btn" id="pgBtn" aria-expanded="false" aria-controls="pgPanel" title="Abrir o guia da página">
-      <span class="pg__ring" aria-hidden="true"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" stroke="#eceef0"></circle><circle id="pgProg" cx="11" cy="11" r="8.5" stroke="#ff4d1f" stroke-linecap="round" stroke-dasharray="0 60"></circle></svg></span>
-      <span class="pg__label">Guia da página</span>
-      <span class="pg__current" id="pgCurrent">Abertura</span>
-      <span class="pg__chev" aria-hidden="true">▾</span>
-    </button>
-    <span class="pg__sep"></span>
-    <div class="pg__nav">
-      <button id="pgPrev" aria-label="Seção anterior" title="Seção anterior">↑</button>
-      <button id="pgNext" aria-label="Próxima seção" title="Próxima seção">↓</button>
-    </div>
-    <button class="pg__hide" id="pgHide" aria-label="Recolher o guia" title="Recolher o guia">×</button>
+<!-- fechado: dock com anel de progresso -->
+<button class="pg-dock" id="pgDock" aria-expanded="false" aria-controls="pgPanel" aria-label="Abrir o guia da página">
+  <span class="pg-ring" aria-hidden="true">
+    <svg viewBox="0 0 36 36"><circle class="pg-ring__track" cx="18" cy="18" r="15" pathLength="100"></circle><circle class="pg-ring__val" cx="18" cy="18" r="15" pathLength="100" stroke-linecap="round" stroke-dasharray="0 100"></circle></svg>
+    <span class="pg-ring__icon"><i></i><i></i><i></i></span>
+  </span>
+  <span class="pg-dock__tip">Guia da página</span>
+</button>
+<!-- aberto: guia completo no mesmo lugar -->
+<div class="pg-panel" id="pgPanel" role="dialog" aria-label="Guia da página" hidden>
+  <div class="pg-panel__head">
+    <span class="pg-ring" aria-hidden="true">
+      <svg viewBox="0 0 36 36"><circle class="pg-ring__track" cx="18" cy="18" r="15" pathLength="100"></circle><circle class="pg-ring__val" cx="18" cy="18" r="15" pathLength="100" stroke-linecap="round" stroke-dasharray="0 100"></circle></svg>
+      <b id="pgPct">0%</b>
+    </span>
+    <div class="pg-panel__title"><small>Guia da página</small><b id="pgCurrent">Abertura</b></div>
+    <button class="pg-close" id="pgClose" aria-label="Fechar o guia" title="Fechar">×</button>
   </div>
-  <nav class="pg__panel" id="pgPanel" aria-label="Guia da página" hidden></nav>
+  <nav class="pg-list" id="pgList" aria-label="Seções da página"></nav>
+  <div class="pg-panel__foot">
+    <button id="pgPrev" aria-label="Seção anterior">↑ Anterior</button>
+    <button id="pgNext" aria-label="Próxima seção">Próxima ↓</button>
+  </div>
 </div>
-<button class="pg-tab" id="pgTab" aria-label="Mostrar o guia da página" title="Mostrar o guia da página">☰ <span>Guia</span></button>
 
 <main>
 <!-- ================= CAPA ================= -->
@@ -362,8 +381,7 @@ const CONFIG = {
   IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=maxima`,
   PAGE_TERRITORIOS: 'territorios.html',
   SEDE: { nome:'ArcelorMittal Pecém', lat:-3.577063, lng:-38.845188 },
-  VIEW: { center:[-3.66, -38.80], zoom:9 },
-  GUIDE_KEY: 'radar360.guia.recolhido'
+  VIEW: { center:[-3.66, -38.80], zoom:9 }
 };
 
 /* =========================================================
@@ -749,96 +767,69 @@ function initHeader(){
 
 /* =========================================================
    GUIA DA PÁGINA
-   Regras de comportamento:
-   1. Some sobre a capa (ela já tem seus próprios botões).
-   2. Fora da capa, aparece compacto: seção atual + progresso.
-   3. Ao rolar para baixo, se esconde; ao rolar para cima, volta.
-   4. A lista de seções só abre com clique; fecha ao escolher,
-      ao clicar fora ou com Esc.
-   5. O × recolhe tudo para uma aba lateral mínima. A preferência
-      fica salva neste navegador.
+   - fechado por padrão: dock no canto inferior esquerdo, com o
+     anel de progresso da leitura;
+   - a dock aparece depois que o usuário sai da capa;
+   - ao clicar, o guia completo abre no mesmo lugar e continua
+     aberto enquanto o usuário navega pelas seções;
+   - fecha pelo × ou pela tecla Esc, voltando para a dock.
    As seções são lidas automaticamente de [data-guide].
    ========================================================= */
 function initGuide(){
-  const pg = $('#pg'), btn = $('#pgBtn'), panel = $('#pgPanel'), cur = $('#pgCurrent');
-  const prog = $('#pgProg'), tab = $('#pgTab'), cover = $('#capa');
+  const dock = $('#pgDock'), panel = $('#pgPanel'), list = $('#pgList'), cur = $('#pgCurrent'), pct = $('#pgPct'), cover = $('#capa');
+  const rings = [...document.querySelectorAll('.pg-ring__val')];
   const sections = [...document.querySelectorAll('[data-guide]')];
-  const C = 2 * Math.PI * 8.5;
-  let active = 0, lastY = window.scrollY, collapsed = localStorage.getItem(CONFIG.GUIDE_KEY) === '1';
+  let active = 0, open = false;
 
-  panel.innerHTML = `<span class="rt-label" style="display:block;padding:8px 12px">Nesta página</span>` +
-    sections.map((s, i) => `<a href="#${s.id}" data-i="${i}"><i>${String(i).padStart(2, '0')}</i>${esc(s.dataset.guide)}</a>`).join('') +
-    `<span class="pg__hint">Atalhos: ↑ ↓ para navegar entre seções · Esc para fechar</span>`;
-  const links = [...panel.querySelectorAll('a')];
+  list.innerHTML = sections.map((s, i) => `<a href="#${s.id}" data-i="${i}"><i>${String(i).padStart(2, '0')}</i>${esc(s.dataset.guide)}</a>`).join('');
+  const links = [...list.querySelectorAll('a')];
 
-  const setOpen = open => {
-    pg.classList.toggle('is-open', open);
-    btn.setAttribute('aria-expanded', String(open));
-    panel.hidden = !open;
-  };
-  const goTo = i => {
-    const s = sections[Math.max(0, Math.min(sections.length - 1, i))];
-    if (s) s.scrollIntoView({ behavior:'smooth' });
-  };
-  const setCollapsed = c => {
-    collapsed = c;
-    localStorage.setItem(CONFIG.GUIDE_KEY, c ? '1' : '0');
-    setOpen(false);
-    update(true);
-  };
+  function setOpen(o){
+    open = o;
+    panel.hidden = !o;
+    dock.setAttribute('aria-expanded', String(o));
+    update();
+    if (o) $('#pgClose').focus({ preventScroll:true });
+    else if (dock.classList.contains('is-on')) dock.focus({ preventScroll:true });
+  }
+  const goTo = i => { const s = sections[Math.max(0, Math.min(sections.length - 1, i))]; if (s) s.scrollIntoView({ behavior:'smooth' }); };
 
-  function update(force){
+  function update(){
     const y = window.scrollY;
-    const pastCover = y > cover.offsetHeight - 160;
-    const goingDown = y > lastY + 4, goingUp = y < lastY - 4;
-    const open = !panel.hidden;
+    const pastCover = y > cover.offsetHeight * .4;
 
     /* seção ativa = a última cujo topo já passou de 40% da tela */
     const mark = y + window.innerHeight * .4;
+    active = 0;
     sections.forEach((s, i) => { if (s.offsetTop <= mark) active = i; });
     cur.textContent = sections[active].dataset.guide;
-    links.forEach((a, i) => a.classList.toggle('is-active', i === active));
+    links.forEach((a, i) => { a.classList.toggle('is-active', i === active); a.classList.toggle('is-done', i < active); });
     $('#pgPrev').disabled = active === 0;
     $('#pgNext').disabled = active === sections.length - 1;
 
-    /* progresso da leitura da página */
+    /* progresso da leitura (0 a 100) */
     const max = document.documentElement.scrollHeight - window.innerHeight;
-    const p = max > 0 ? Math.min(1, y / max) : 0;
-    prog.setAttribute('stroke-dasharray', `${(p * C).toFixed(1)} ${C.toFixed(1)}`);
+    const p = max > 0 ? Math.min(100, Math.max(0, y / max * 100)) : 0;
+    rings.forEach(r => r.setAttribute('stroke-dasharray', `${p.toFixed(1)} 100`));
+    pct.textContent = Math.round(p) + '%';
 
-    /* visibilidade */
-    const show = pastCover && !collapsed;
-    pg.classList.toggle('is-on', show);
-    if (show && !open && !force){
-      if (goingDown) pg.classList.add('is-away');
-      else if (goingUp) pg.classList.remove('is-away');
-    }
-    if (!show || force) pg.classList.remove('is-away');
-    tab.classList.toggle('is-on', pastCover && collapsed);
-    if (!show && open) setOpen(false);
-    lastY = y;
+    /* visibilidade: dock só fora da capa e com o guia fechado */
+    dock.classList.toggle('is-on', pastCover && !open);
   }
 
-  btn.onclick = e => { e.stopPropagation(); setOpen(panel.hidden); };
-  links.forEach(a => a.addEventListener('click', () => setOpen(false)));
+  dock.onclick = () => setOpen(true);
+  $('#pgClose').onclick = () => setOpen(false);
   $('#pgPrev').onclick = () => goTo(active - 1);
   $('#pgNext').onclick = () => goTo(active + 1);
-  $('#pgHide').onclick = () => { setCollapsed(true); toast('Guia recolhido · use a aba à esquerda para reabrir'); };
-  tab.onclick = () => setCollapsed(false);
-  document.addEventListener('click', e => { if (!pg.contains(e.target)) setOpen(false); });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') setOpen(false);
-    if (!panel.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')){
-      e.preventDefault(); goTo(active + (e.key === 'ArrowDown' ? 1 : -1)); setOpen(false);
-    }
-  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
+
   let ticking = false;
   window.addEventListener('scroll', () => {
     if (ticking) return; ticking = true;
-    requestAnimationFrame(() => { update(false); ticking = false; });
+    requestAnimationFrame(() => { update(); ticking = false; });
   }, { passive:true });
-  window.addEventListener('resize', () => update(true));
-  update(true);
+  window.addEventListener('resize', update);
+  update();
 }
 
 /* =========================================================
