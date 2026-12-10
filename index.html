@@ -17,70 +17,76 @@
    ========================================================= */
 
 /* ---------- capa: radar animado ---------- */
-.hm-cta{display:flex;gap:10px;flex-wrap:wrap;margin:32px 0 52px}
+.hm-cta{display:flex;gap:10px;flex-wrap:wrap;margin:34px 0 56px}
 .hm-radar{position:relative;width:min(540px,42vw);aspect-ratio:1;margin-left:auto}
+.hm-radar::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.06),transparent 62%)}
 .hm-radar .ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.14)}
-.hm-radar .ring:nth-child(2){inset:13%}.hm-radar .ring:nth-child(3){inset:26%}.hm-radar .ring:nth-child(4){inset:39%}
+.hm-radar .ring:nth-child(2){inset:13%;border-color:rgba(255,255,255,.11)}
+.hm-radar .ring:nth-child(3){inset:26%;border-color:rgba(255,255,255,.09)}
+.hm-radar .ring:nth-child(4){inset:39%;border-color:rgba(255,255,255,.08)}
 .hm-radar .axis{position:absolute;inset:0}
-.hm-radar .axis::before,.hm-radar .axis::after{content:"";position:absolute;background:rgba(255,255,255,.08)}
+.hm-radar .axis::before,.hm-radar .axis::after{content:"";position:absolute;background:rgba(255,255,255,.07)}
 .hm-radar .axis::before{left:50%;top:0;bottom:0;width:1px}
 .hm-radar .axis::after{top:50%;left:0;right:0;height:1px}
-.hm-radar .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,77,31,.65),rgba(232,24,109,.25) 16%,transparent 30%);animation:hm-spin 6s linear infinite}
-.hm-radar .core{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:var(--rt-dark);border:3px solid var(--rt-brand);box-shadow:0 0 0 8px rgba(255,77,31,.22),0 0 34px rgba(255,77,31,.7);z-index:2}
+.hm-radar .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,77,31,.6),rgba(232,24,109,.22) 16%,transparent 30%);animation:hm-spin 7s linear infinite}
+.hm-radar .core{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:var(--rt-dark);border:3px solid var(--rt-brand);box-shadow:0 0 0 8px rgba(255,77,31,.2),0 0 36px rgba(255,77,31,.65);z-index:2}
 .hm-radar .core-label{position:absolute;left:50%;top:50%;transform:translate(-50%,22px);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;white-space:nowrap;z-index:2}
 .hm-radar .blip{position:absolute;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:var(--rt-c);box-shadow:0 0 16px var(--rt-c);animation:hm-blip 3s ease-in-out infinite}
-.hm-radar .blip-label{position:absolute;transform:translate(14px,-50%);font-size:11.5px;font-weight:700;color:#f1f1f1;white-space:nowrap}
+.hm-radar .blip-label{position:absolute;transform:translate(14px,-50%);font-size:11.5px;font-weight:600;color:#ededed;white-space:nowrap}
 @keyframes hm-spin{to{transform:rotate(360deg)}}
 @keyframes hm-blip{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.2)}}
-.hm-scroll{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:10px;letter-spacing:.3em;color:var(--rt-dark-muted)}
+.hm-scroll{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:10px;letter-spacing:.3em;color:var(--rt-dark-muted)}
 .hm-scroll i{width:1px;height:40px;background:linear-gradient(#fff,transparent);animation:hm-drop 2s infinite}
 @keyframes hm-drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
 /* ---------- mapa ---------- */
-.hm{position:relative;height:calc(100vh - var(--rt-header-h) - var(--rt-subnav-h));min-height:620px;background:#e3e7e8;border-bottom:1px solid var(--rt-line)}
+.hm{position:relative;height:calc(100vh - var(--rt-header-h));min-height:640px;background:#e3e7e8;border-bottom:1px solid var(--rt-line)}
 .hm-mapbox{position:absolute;inset:0}
-.hm-side{position:absolute;z-index:620;top:16px;left:16px;width:300px;max-height:calc(100% - 32px);overflow-y:auto;background:var(--rt-white);border:1px solid var(--rt-line);border-radius:var(--rt-r-lg);box-shadow:var(--rt-shadow-lg);padding:20px;scrollbar-width:thin}
-.hm-side h2{font-size:22px;font-weight:800;letter-spacing:-.03em;margin:10px 0 6px}
-.hm-side p{font-size:12.5px;color:var(--rt-ink-2);line-height:1.6;margin-bottom:14px}
-.hm-tlist{display:grid;gap:4px}
-.hm-t{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:var(--rt-r-md);padding:10px 12px;transition:background .15s,border-color .15s}
-.hm-t:hover{background:var(--rt-line-2)}
-.hm-t.is-active{background:var(--rt-brand-soft);border-color:#ffd3c4}
+.hm-side{position:absolute;z-index:620;top:32px;left:var(--rt-pad);width:310px;max-height:calc(100% - 64px);overflow-y:auto;scrollbar-width:thin}
+.hm-side h2{font-size:clamp(26px,2.4vw,34px);font-weight:800;letter-spacing:-.035em;line-height:1.08;margin:12px 0 10px}
+.hm-side p{font-size:13px;color:var(--rt-ink-2);line-height:1.65;margin-bottom:18px;max-width:280px}
+.hm-tlist{display:grid;gap:6px}
+.hm-t{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--rt-line);background:rgba(255,255,255,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--rt-r-md);padding:12px 14px;transition:background .2s,border-color .2s,box-shadow .25s,transform .25s var(--rt-ease)}
+.hm-t:hover{transform:translateX(3px);border-color:#d6d9dc}
+.hm-t.is-active{background:#fff;border-color:transparent;box-shadow:var(--rt-shadow-lg)}
+.hm-t .rt-dot{width:10px;height:10px}
 .hm-t b{flex:1;font-size:13.5px;font-weight:600}
 .hm-t small{font-size:11px;color:var(--rt-muted)}
-.hm-side__foot{display:grid;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rt-line-2)}
-.hm-legend-hq{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--rt-ink-2)}
-.hm-legend-hq i{width:12px;height:12px;border-radius:50%;background:var(--rt-dark);border:2.5px solid var(--rt-brand);flex:none}
+.hm-side__foot{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:12px;color:var(--rt-ink-2)}
+.hm-side__foot i{width:12px;height:12px;border-radius:50%;background:var(--rt-dark);border:2.5px solid var(--rt-brand);flex:none}
+.hm-warn{margin-top:10px}
 
 /* ficha do município (estrutura base vem de .rt-map__card) */
 .hm-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .hm-resumo{font-size:13px;color:var(--rt-ink-2);line-height:1.65;margin-bottom:16px}
-.hm-kpis{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rt-line);border-radius:var(--rt-r-md);margin-bottom:20px}
-.hm-kpis div{padding:12px;border-left:1px solid var(--rt-line)}
+.hm-kpis{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rt-line);border-radius:var(--rt-r-md);margin-bottom:22px;overflow:hidden}
+.hm-kpis div{padding:12px 12px 13px;border-left:1px solid var(--rt-line)}
 .hm-kpis div:first-child{border-left:0}
 .hm-kpis strong{display:block;font:800 22px var(--rt-font-title);letter-spacing:-.03em;line-height:1}
-.hm-kpis span{display:block;font-size:10.5px;color:var(--rt-muted);margin-top:5px;line-height:1.35}
+.hm-kpis span{display:block;font-size:10.5px;color:var(--rt-muted);margin-top:6px;line-height:1.35}
 .hm-sub{display:flex;align-items:center;gap:7px}
 
 /* ---------- panorama ---------- */
-.hm-bars{display:grid;gap:16px}
-.hm-bar-row{display:grid;grid-template-columns:170px 1fr 34px;gap:12px;align-items:center;font-size:13px;cursor:pointer;border-radius:var(--rt-r-sm)}
+.hm-analytics{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);margin-top:16px}
+.hm-bars{display:grid;gap:18px}
+.hm-bar-row{display:grid;grid-template-columns:170px 1fr 34px;gap:14px;align-items:center;font-size:13px;cursor:pointer}
+.hm-bar-row span{transition:color .2s}
 .hm-bar-row:hover span{color:var(--rt-brand)}
 .hm-bar-row b{text-align:right;font-family:var(--rt-font-title)}
 .hm-cell{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:var(--rt-r-pill);background:var(--rt-c);color:#fff;font:800 10.5px var(--rt-font-title)}
-.hm-none{color:#cfd3d7}
+.hm-none{color:#d3d6d9}
 .hm-matrix th:not(:first-child),.hm-matrix td:not(:first-child){text-align:center}
 .hm-matrix td:first-child{font-weight:600}
 
 /* ---------- comunidades ---------- */
-.hm-com-head{display:flex;align-items:center;gap:10px}
+.hm-com-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .hm-com-head h3{font-size:var(--rt-fs-h3);font-weight:800;flex:1}
 
 /* ---------- responsivo ---------- */
-@media (max-width:1024px){.hm-radar{width:min(420px,80vw);margin:24px auto 0}}
+@media (max-width:1024px){.hm-radar{width:min(420px,80vw);margin:24px auto 0}.hm-analytics{grid-template-columns:1fr}}
 @media (max-width:860px){
   .hm{height:auto;min-height:0;display:flex;flex-direction:column}
-  .hm-side{position:relative;top:auto;left:auto;width:auto;max-height:none;border-radius:0;border-width:0 0 1px;box-shadow:none}
+  .hm-side{position:relative;top:auto;left:auto;width:auto;max-height:none;padding:40px var(--rt-pad) 20px;background:var(--rt-paper)}
   .hm-mapbox{position:relative;inset:auto;height:60vh;min-height:380px}
 }
 @media (max-width:560px){.hm-bar-row{grid-template-columns:110px 1fr 28px}}
@@ -112,9 +118,30 @@
   </div>
 </header>
 
+<!-- ================= GUIA DA PÁGINA (recolhível) ================= -->
+<div class="rt-guide" id="guide">
+  <button class="rt-guide__toggle" id="guideToggle" aria-expanded="false" aria-controls="guidePanel">
+    <span class="rt-guide__icon" aria-hidden="true"><i></i><i></i><i></i></span>
+    Guia da página
+    <span class="rt-guide__current" id="guideCurrent">Mapa territorial</span>
+  </button>
+  <nav class="rt-guide__panel" id="guidePanel" aria-label="Guia da página" hidden>
+    <span class="rt-label">Nesta página</span>
+    <a href="#capa"><i>00</i>Abertura</a>
+    <a href="#mapa"><i>01</i>Mapa territorial</a>
+    <a href="#panorama"><i>02</i>Panorama</a>
+    <a href="#comunidades"><i>03</i>Comunidades</a>
+    <a href="#explorar"><i>04</i>Explorar o Radar</a>
+  </nav>
+</div>
+
 <main>
 <!-- ================= CAPA ================= -->
 <section class="rt-cover" id="capa">
+  <span class="rt-cover__glow rt-cover__glow--a" aria-hidden="true"></span>
+  <span class="rt-cover__glow rt-cover__glow--b" aria-hidden="true"></span>
+  <span class="rt-cover__glow rt-cover__glow--c" aria-hidden="true"></span>
+  <span class="rt-cover__shade" aria-hidden="true"></span>
   <div class="rt-cover__inner">
     <div class="rt-reveal">
       <span class="rt-eyebrow">Radar Territorial 360° · COM &amp; RI 2026</span>
@@ -139,30 +166,11 @@
   <a class="hm-scroll" href="#mapa">ROLE<i></i></a>
 </section>
 
-<!-- ================= MENU DA PÁGINA ================= -->
-<nav class="rt-subnav" id="subnav" aria-label="Seções da página">
-  <span class="rt-subnav__title">Início</span>
-  <a href="#mapa">Mapa territorial</a>
-  <a href="#panorama">Panorama</a>
-  <a href="#comunidades">Comunidades</a>
-  <a href="#explorar">Explorar o Radar</a>
-</nav>
-
 <!-- ================= MAPA ================= -->
 <section class="hm" id="mapa" aria-label="Mapa territorial interativo">
-  <aside class="hm-side">
-    <span class="rt-eyebrow">Mapa territorial</span>
-    <h2>Selecione um território</h2>
-    <p>Limites municipais oficiais do IBGE. Clique no mapa ou na lista para aproximar e abrir a ficha do município.</p>
-    <div class="hm-tlist" id="tList"></div>
-    <div class="hm-side__foot">
-      <div class="hm-legend-hq"><i></i>Sede ArcelorMittal Pecém</div>
-      <div class="rt-map__status" id="mapStatus"><i></i><span>Carregando limites municipais…</span></div>
-    </div>
-  </aside>
-
   <div class="hm-mapbox">
     <div class="rt-map__canvas" id="map"></div>
+    <div class="rt-map__veil" aria-hidden="true"></div>
     <div class="rt-map__tools">
       <button class="rt-map__tool is-active" id="btnMapa">Mapa</button>
       <button class="rt-map__tool" id="btnSat">Satélite</button>
@@ -174,6 +182,15 @@
     </div>
   </div>
 
+  <aside class="hm-side">
+    <span class="rt-eyebrow">Mapa territorial</span>
+    <h2>Selecione um território.</h2>
+    <p>Clique no mapa ou na lista para aproximar e conhecer cada município.</p>
+    <div class="hm-tlist" id="tList"></div>
+    <div class="hm-side__foot"><i></i>Sede ArcelorMittal Pecém</div>
+    <div class="rt-note rt-note--warn hm-warn" id="mapWarn" hidden></div>
+  </aside>
+
   <article class="rt-map__card is-hidden" id="card" aria-live="polite"></article>
 </section>
 
@@ -181,23 +198,22 @@
 <section class="rt-section" id="panorama">
   <div class="rt-section__head rt-reveal">
     <div><span class="rt-eyebrow">Panorama 2026</span><h2>Presença em números, leitura em contexto.</h2></div>
-    <p>Indicadores calculados automaticamente a partir da base do Radar. Quando a base for conectada ao Google Sheets, tudo aqui se atualiza sem mexer no código.</p>
   </div>
 
   <div class="rt-grid rt-grid--4 rt-reveal">
     <div class="rt-kpi rt-kpi--dark"><strong data-count="municipios">0</strong><span>municípios com atuação institucional</span><small>S. Gonçalo · Caucaia · Fortaleza · Paracuru</small></div>
     <div class="rt-kpi rt-kpi--accent"><strong data-count="comunidades">0</strong><span>comunidades em São Gonçalo do Amarante e Caucaia</span><small id="kpiComNote">–</small></div>
-    <div class="rt-kpi"><strong data-count="iniciativas">0</strong><span>iniciativas e programas distintos</span><small>somando todos os territórios</small></div>
-    <div class="rt-kpi"><strong data-count="editais">0</strong><span>projetos do Edital ArcelorMittal Investe</span><small>distribuídos nos quatro municípios</small></div>
+    <div class="rt-kpi"><strong data-count="iniciativas">0</strong><span>iniciativas e programas distintos</span><small>em todos os territórios</small></div>
+    <div class="rt-kpi"><strong data-count="editais">0</strong><span>projetos do Edital ArcelorMittal Investe</span><small>nos quatro municípios</small></div>
   </div>
 
-  <div class="rt-grid rt-reveal" style="grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);margin-top:16px">
+  <div class="rt-grid hm-analytics rt-reveal">
     <div class="rt-panel">
-      <div class="rt-panel__head"><div><h3>Iniciativas por município</h3><p>Clique em um município para vê-lo no mapa</p></div></div>
+      <div class="rt-panel__head"><div><h3>Iniciativas por município</h3><p>Selecione um município para vê-lo no mapa</p></div></div>
       <div class="hm-bars" id="bars"></div>
     </div>
     <div class="rt-panel">
-      <div class="rt-panel__head"><div><h3>Matriz de presença</h3><p>Iniciativa × território · os números indicam a quantidade de projetos, quando informada</p></div></div>
+      <div class="rt-panel__head"><div><h3>Matriz de presença</h3><p>Iniciativa × território · números indicam a quantidade de projetos</p></div></div>
       <div class="rt-table-wrap" style="border:0;border-radius:0"><table class="rt-table hm-matrix" id="matrix"></table></div>
     </div>
   </div>
@@ -210,14 +226,12 @@
     <label class="rt-search"><span aria-hidden="true">⌕</span><input id="comSearch" type="search" placeholder="Buscar comunidade" aria-label="Buscar comunidade"></label>
   </div>
   <div class="rt-grid rt-grid--2 rt-reveal" id="comGrid"></div>
-  <p class="rt-note" style="margin-top:16px">Clique em uma comunidade para abri-la no mapa de Territórios. As posições das comunidades estão em validação pela equipe.</p>
 </section>
 
 <!-- ================= EXPLORAR ================= -->
 <section class="rt-section rt-section--dark" id="explorar">
   <div class="rt-section__head rt-reveal">
     <div><span class="rt-eyebrow">Explorar o Radar</span><h2>Aprofunde cada camada do território.</h2></div>
-    <p>Cada área é uma página dedicada do sistema, alimentada pela mesma base de dados.</p>
   </div>
   <div class="rt-links rt-reveal">
     <a class="rt-link-card" href="territorios.html"><div><span class="rt-label">01</span><h3>Territórios</h3><p>Municípios e comunidades no mapa, com catálogo, fichas completas e comparativo.</p></div><span class="rt-link-card__go">↗</span></a>
@@ -229,7 +243,7 @@
 
 <footer class="rt-footer">
   <span><b>Radar Territorial 360°</b> · ArcelorMittal Pecém · Gerência de Comunicação &amp; Relações Institucionais</span>
-  <span id="sourceInfo">Fonte: base local</span>
+  <span>Fontes: Radar Comunidade 2026 · Malha municipal IBGE</span>
 </footer>
 <div class="rt-toast" id="toast" role="status"></div>
 
@@ -243,7 +257,8 @@
    ========================================================= */
 const CONFIG = {
   DATA_API_URL: '', // URL do Apps Script (fase 2). Vazio = radar-data.js ou base local.
-  IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=intermediaria`,
+  /* malha oficial IBGE em qualidade máxima (sem simplificação do contorno) */
+  IBGE_MALHA: code => `https://servicodados.ibge.gov.br/api/v3/malhas/municipios/${code}?formato=application/vnd.geo+json&qualidade=maxima`,
   PAGE_TERRITORIOS: 'territorios.html',
   SEDE: { nome:'ArcelorMittal Pecém', lat:-3.577063, lng:-38.845188 },
   VIEW: { center:[-3.66, -38.80], zoom:9 }
@@ -251,6 +266,8 @@ const CONFIG = {
 
 /* =========================================================
    BASE LOCAL – slide "Radar Comunidade · COM & RI 2026"
+   Códigos IBGE: São Gonçalo do Amarante 2312403 · Caucaia 2303709
+                 Fortaleza 2304400 · Paracuru 2310209
    ========================================================= */
 const EIXOS = [
   { id:'empreendedorismo', nome:'Empreendedorismo e renda',  cor:'#ffa31a' },
@@ -260,7 +277,7 @@ const EIXOS = [
   { id:'investimento',     nome:'Investimento social',       cor:'#8a2be2' }
 ];
 const LOCAL_DATA = {
-  meta: { fonte:'Slide Radar Comunidade – Gerência de COM & RI 2026', totalComunidades4Municipios:40 },
+  meta: { fonte:'Radar Comunidade 2026', totalComunidades4Municipios:40 },
   municipios: [
     { id:'sao-goncalo', ibge:'2312403', nome:'São Gonçalo do Amarante', cor:'#ff4d1f', centro:[-3.607,-38.968], resumo:'Território-sede do Complexo do Pecém e o de maior concentração de iniciativas e comunidades do Radar.' },
     { id:'caucaia',     ibge:'2303709', nome:'Caucaia',                 cor:'#e8186d', centro:[-3.736,-38.653], resumo:'Território vizinho ao complexo, com forte presença de comunidades atendidas e programas estruturantes.' },
@@ -328,7 +345,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const short = n => String(n).replace('São Gonçalo do Amarante', 'S. Gonçalo');
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('is-visible'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-visible'), 2400); }
-async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar automaticamente'); } }
+async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar o link'); } }
 
 /* =========================================================
    DADOS: API (fase 2) → radar-data.js → base local
@@ -341,15 +358,10 @@ async function loadData(){
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const remote = await r.json();
       if (!Array.isArray(remote.municipios)) throw new Error('Formato inválido');
-      $('#sourceInfo').textContent = 'Fonte: Google Sheets (online)';
       return { ...LOCAL_DATA, ...remote };
     }catch(e){ console.warn('API indisponível', e); }
   }
-  if (window.RADAR_DATA && Array.isArray(window.RADAR_DATA.municipios)){
-    $('#sourceInfo').textContent = 'Fonte: radar-data.js';
-    return { ...LOCAL_DATA, ...window.RADAR_DATA };
-  }
-  $('#sourceInfo').textContent = 'Fonte: ' + LOCAL_DATA.meta.fonte;
+  if (window.RADAR_DATA && Array.isArray(window.RADAR_DATA.municipios)) return { ...LOCAL_DATA, ...window.RADAR_DATA };
   return LOCAL_DATA;
 }
 const Q = {
@@ -375,15 +387,16 @@ const Q = {
    ========================================================= */
 let map, baseMapa, baseSat, layers = {}, selected = null;
 const isWide = () => window.innerWidth > 860;
+const padLeft = () => isWide() ? 400 : 20;
 
 function styleFor(id){
   const m = Q.mun(id), sel = selected === id, dim = selected && !sel;
-  return { color:'#ffffff', weight: sel ? 3 : 1.5, fillColor:m.cor, fillOpacity: dim ? .08 : (sel ? .55 : .35), opacity: dim ? .5 : 1 };
+  return { color:'#ffffff', weight: sel ? 3 : 1.6, fillColor:m.cor, fillOpacity: dim ? .08 : (sel ? .55 : .36), opacity: dim ? .5 : 1, lineJoin:'round' };
 }
 function restyle(){ Object.keys(layers).forEach(id => { const l = layers[id]; if (l.setStyle) l.setStyle(styleFor(id)); }); }
 
 function initMap(){
-  map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
+  map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true, zoomSnap:.25 }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
   baseMapa = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19, attribution:'© OpenStreetMap · © CARTO' }).addTo(map);
   baseSat  = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Imagens © Esri' });
 
@@ -403,35 +416,43 @@ function setBase(sat){
   if (sat){ map.removeLayer(baseMapa); baseSat.addTo(map); } else { map.removeLayer(baseSat); baseMapa.addTo(map); }
   $('#btnSat').classList.toggle('is-active', sat); $('#btnMapa').classList.toggle('is-active', !sat);
 }
+/* confere se a malha devolvida é mesmo do município pedido */
+function malhaConfere(geo, code){
+  const f = geo && (geo.features ? geo.features[0] : geo);
+  const cod = f && f.properties && (f.properties.codarea || f.properties.CD_MUN || f.properties.id);
+  return !cod || String(cod) === String(code);
+}
 async function loadBoundaries(){
   const results = await Promise.allSettled(DB.municipios.map(async m => {
     const r = await fetch(CONFIG.IBGE_MALHA(m.ibge));
     if (!r.ok) throw new Error(m.nome);
-    return r.json();
+    const geo = await r.json();
+    if (!malhaConfere(geo, m.ibge)) throw new Error('Malha divergente: ' + m.nome);
+    return geo;
   }));
-  let ok = 0;
+  const falhas = [];
   results.forEach((res, i) => {
     const m = DB.municipios[i];
     if (res.status === 'fulfilled'){
-      ok++;
-      const layer = L.geoJSON(res.value, { style: () => styleFor(m.id) }).addTo(map);
+      const layer = L.geoJSON(res.value, { style: () => styleFor(m.id), smoothFactor:.5 }).addTo(map);
       layer.on('click', e => { L.DomEvent.stopPropagation(e); select(m.id); });
       layer.on('mouseover', () => { if (selected !== m.id) layer.setStyle({ fillOpacity:.5 }); });
       layer.on('mouseout', () => layer.setStyle(styleFor(m.id)));
       layer.bindTooltip(m.nome, { permanent:true, direction:'center', className:'rt-label-map' });
       layers[m.id] = layer;
     } else {
+      falhas.push(m.nome);
       const icon = L.divIcon({ className:'', html:`<span class="rt-num" style="--rt-c:${m.cor};width:18px;height:18px;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3)"></span>`, iconSize:[18, 18], iconAnchor:[9, 9] });
       const mk = L.marker(m.centro, { icon }).addTo(map).bindTooltip(m.nome, { direction:'top', offset:[0, -10], className:'rt-tip' });
       mk.on('click', () => select(m.id));
       layers[m.id] = mk;
     }
   });
-  const st = $('#mapStatus');
-  st.className = 'rt-map__status ' + (ok === DB.municipios.length ? 'is-ok' : 'is-warn');
-  st.querySelector('span').textContent = ok === DB.municipios.length
-    ? `Limites oficiais IBGE carregados (${ok}/${DB.municipios.length})`
-    : `Limites IBGE: ${ok}/${DB.municipios.length} · demais como ponto de referência`;
+  if (falhas.length){
+    const w = $('#mapWarn');
+    w.textContent = `Não foi possível carregar o contorno de ${falhas.join(', ')}. Exibindo a localização aproximada.`;
+    w.hidden = false;
+  }
   const fromUrl = new URLSearchParams(location.search).get('territorio');
   if (fromUrl && Q.mun(fromUrl)) select(fromUrl); else fitAll();
 }
@@ -441,7 +462,7 @@ function fitAll(){
     ? polys.reduce((acc, l) => acc.extend(l.getBounds()), L.latLngBounds(polys[0].getBounds().getSouthWest(), polys[0].getBounds().getNorthEast()))
     : L.latLngBounds(DB.municipios.map(m => m.centro));
   b.extend([CONFIG.SEDE.lat, CONFIG.SEDE.lng]);
-  map.flyToBounds(b, { paddingTopLeft:[isWide() ? 340 : 20, 40], paddingBottomRight:[isWide() ? 80 : 20, 40], duration:1.1 });
+  map.flyToBounds(b, { paddingTopLeft:[padLeft(), 50], paddingBottomRight:[isWide() ? 90 : 20, 50], duration:1.1 });
 }
 
 /* =========================================================
@@ -457,7 +478,7 @@ function select(id){
 
   if (!id){ $('#card').classList.add('is-hidden'); fitAll(); return; }
   const l = layers[id];
-  if (l && l.getBounds) map.flyToBounds(l.getBounds(), { paddingTopLeft:[isWide() ? 340 : 20, 60], paddingBottomRight:[isWide() ? 470 : 20, 40], maxZoom:12, duration:1.2 });
+  if (l && l.getBounds) map.flyToBounds(l.getBounds(), { paddingTopLeft:[padLeft(), 70], paddingBottomRight:[isWide() ? 480 : 20, 40], maxZoom:12, duration:1.2 });
   else map.flyTo(Q.mun(id).centro, 11, { duration:1.2 });
   renderCard(id);
 }
@@ -479,7 +500,7 @@ function renderCard(id){
   const comHtml = coms.length
     ? `<ul class="rt-list rt-list--2col">${coms.map(c => `
         <li class="rt-list__item rt-list__item--link" data-com="${esc(c.id)}" tabindex="0" role="link"><span class="rt-num" style="--rt-c:${m.cor}">${Q.num(c)}</span><b title="${esc(c.nome)}">${esc(c.nome)}</b></li>`).join('')}</ul>`
-    : `<div class="rt-note">As comunidades deste município ainda não foram detalhadas na base.</div>`;
+    : `<p class="rt-small" style="padding:6px 6px 0">Comunidades em levantamento.</p>`;
 
   $('#card').innerHTML = `
     <div class="rt-map__card-head">
@@ -510,7 +531,7 @@ function renderCard(id){
   card.classList.remove('is-hidden');
   card.querySelector('.rt-map__card-body').scrollTop = 0;
   $('#cardClose').onclick = () => select(null);
-  $('#cardShare').onclick = () => copy(location.href, 'Link do território copiado');
+  $('#cardShare').onclick = () => copy(location.href, 'Link copiado');
   card.querySelectorAll('[data-com]').forEach(el => {
     const go = () => location.href = `${CONFIG.PAGE_TERRITORIOS}?comunidade=${encodeURIComponent(el.dataset.com)}`;
     el.onclick = go; el.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -529,7 +550,7 @@ function renderTerritoryList(){
 }
 
 function renderRadarBlips(){
-  /* posições decorativas no radar da capa (não geográficas); o centro representa a sede */
+  /* posições ilustrativas no radar da capa; o centro representa a sede */
   const pos = { 'sao-goncalo':[30, 38], 'caucaia':[62, 66], 'fortaleza':[80, 54], 'paracuru':[22, 20] };
   const radar = $('#radar');
   DB.municipios.forEach((m, i) => {
@@ -579,7 +600,7 @@ function renderCommunities(filter = ''){
       ${g.list.length
         ? `<ul class="rt-list rt-list--2col">${g.list.map(c => `
             <li><a class="rt-list__item rt-list__item--link" href="${CONFIG.PAGE_TERRITORIOS}?comunidade=${encodeURIComponent(c.id)}"><span class="rt-num" style="--rt-c:${g.m.cor}">${Q.num(c)}</span><b>${esc(c.nome)}</b><small>↗</small></a></li>`).join('')}</ul>`
-        : '<div class="rt-note">Nenhuma comunidade encontrada.</div>'}
+        : '<p class="rt-small" style="padding:8px 6px 0">Nenhuma comunidade encontrada.</p>'}
     </div>`).join('');
 }
 
@@ -605,34 +626,51 @@ function initReveal(){
     io.unobserve(e.target);
   }), { threshold:.15 });
   document.querySelectorAll('.rt-reveal').forEach(el => io.observe(el));
-  /* barras ficam em painel sem .rt-reveal próprio: anima quando a seção aparece */
-  const ioBars = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting){ e.target.querySelectorAll('[data-w]').forEach(b => b.style.width = b.dataset.w + '%'); ioBars.unobserve(e.target); }
-  }), { threshold:.2 });
-  ioBars.observe($('#bars'));
 }
 
 /* =========================================================
-   CABEÇALHO SÓLIDO + MENU DA PÁGINA
+   CABEÇALHO SÓLIDO
    - cinza #414141 sobre a capa, branco depois dela (sempre sólido)
    ========================================================= */
 function initHeader(){
-  const h = $('#header'), cover = $('#capa'), bs = $('#btnBackstage');
+  const h = $('#header'), cover = $('#capa'), bs = $('#btnBackstage'), guide = $('#guide');
   const onScroll = () => {
     const dark = window.scrollY < cover.offsetHeight - h.offsetHeight;
     h.classList.toggle('rt-header--dark', dark);
     bs.classList.toggle('rt-btn--ghost-light', dark);
     bs.classList.toggle('rt-btn--dark', !dark);
+    guide.classList.toggle('is-visible', window.scrollY > cover.offsetHeight * .45);
   };
   window.addEventListener('scroll', onScroll, { passive:true }); onScroll();
   $('#burger').onclick = () => $('#nav').classList.toggle('is-open');
   document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.remove('is-open')));
+}
 
-  const links = [...document.querySelectorAll('#subnav a')];
+/* =========================================================
+   GUIA DA PÁGINA (recolhido por padrão)
+   ========================================================= */
+function initGuide(){
+  const guide = $('#guide'), btn = $('#guideToggle'), panel = $('#guidePanel'), cur = $('#guideCurrent');
+  const links = [...panel.querySelectorAll('a')];
+  const setOpen = open => {
+    guide.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    panel.hidden = !open;
+  };
+  btn.onclick = e => { e.stopPropagation(); setOpen(panel.hidden); };
+  links.forEach(a => a.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('click', e => { if (!guide.contains(e.target)) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+
   const io = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) links.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id));
+    if (!e.isIntersecting) return;
+    links.forEach(a => {
+      const on = a.getAttribute('href') === '#' + e.target.id;
+      a.classList.toggle('is-active', on);
+      if (on) cur.textContent = a.lastChild.textContent.trim();
+    });
   }), { rootMargin:'-45% 0px -50% 0px' });
-  ['mapa', 'panorama', 'comunidades', 'explorar'].forEach(id => io.observe(document.getElementById(id)));
+  links.forEach(a => { const s = document.querySelector(a.getAttribute('href')); if (s) io.observe(s); });
 }
 
 /* =========================================================
@@ -640,9 +678,10 @@ function initHeader(){
    ========================================================= */
 (async function start(){
   initHeader();
+  initGuide();
   DB = await loadData();
   const total4 = DB.meta && DB.meta.totalComunidades4Municipios;
-  $('#kpiComNote').textContent = total4 ? `${total4} nos quatro municípios, segundo o slide` : 'base do Radar';
+  $('#kpiComNote').textContent = total4 ? `${total4} nos quatro municípios` : 'nos territórios de atuação';
   renderTerritoryList(); renderRadarBlips(); renderBars(); renderMatrix(); renderCommunities();
   $('#comSearch').addEventListener('input', e => renderCommunities(e.target.value));
   initReveal();
