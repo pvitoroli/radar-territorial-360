@@ -510,14 +510,28 @@ function styleFor(id){
 function restyle(){ Object.keys(layers).forEach(id => { const l = layers[id]; if (l.setStyle) l.setStyle(styleFor(id)); }); }
 
 function initMap(){
-  map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true, zoomSnap:.25 }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
-    baseMapa = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom:16, maxZoom:19, attribution:'Esri, HERE, Garmin, © OpenStreetMap' }).addTo(map);
-  baseSat  = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Imagens © Esri' });
+  map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
+  /* fundo principal: Esri cinza claro · reserva automática: OpenStreetMap */
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+  const OSM  = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  baseMapa = L.tileLayer(ESRI, { maxNativeZoom:16, maxZoom:19, updateWhenZooming:false, keepBuffer:4, attribution:'Esri, HERE, Garmin, © OpenStreetMap' }).addTo(map);
+  baseSat  = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, updateWhenZooming:false, attribution:'Imagens © Esri' });
 
-  /* redesenha o fundo depois que o mapa termina de se posicionar */
-  const refreshBase = () => { map.invalidateSize(); (map.hasLayer(baseSat) ? baseSat : baseMapa).redraw(); };
+  /* se várias imagens do fundo falharem, troca sozinho para o OpenStreetMap */
+  let falhas = 0, trocou = false;
+  baseMapa.on('tileerror', () => {
+    if (++falhas < 4 || trocou) return;
+    trocou = true;
+    console.warn('Fundo Esri indisponível. Usando OpenStreetMap.');
+    baseMapa.setUrl(OSM);
+    baseMapa.options.attribution = '© OpenStreetMap';
+    map.attributionControl.addAttribution('© OpenStreetMap');
+  });
+
+  /* redesenha o fundo sempre que o mapa termina de se mover */
+  const refreshBase = () => { map.invalidateSize(); const b = map.hasLayer(baseSat) ? baseSat : baseMapa; b.redraw(); };
   map.whenReady(() => setTimeout(refreshBase, 300));
-  map.on('moveend', () => { if (!map._baseOk){ map._baseOk = true; setTimeout(refreshBase, 50); } });
+  map.on('zoomend', () => setTimeout(refreshBase, 60));
 
   /* sede ArcelorMittal Pecém */
   L.marker([CONFIG.SEDE.lat, CONFIG.SEDE.lng], {
