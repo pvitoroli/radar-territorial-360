@@ -846,8 +846,18 @@ function renderSheet(i){
 async function buildMap(i){
   if (iniMap){ iniMap.remove(); iniMap = null; }
   if (typeof L === 'undefined') return;
+    /* fundo cinza Esri + reserva OpenStreetMap + redesenho após zoom */
+  const rtFundo = mp => {
+    const lyr = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom:16, maxZoom:19, updateWhenZooming:false, keepBuffer:4 });
+    let f = 0, t = false;
+    lyr.on('tileerror', () => { if (++f < 4 || t) return; t = true; lyr.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); });
+    const ref = () => { mp.invalidateSize(); mp.eachLayer(l => { if (l instanceof L.TileLayer) l.redraw(); }); };
+    mp.whenReady(() => setTimeout(ref, 300));
+    mp.on('zoomend', () => setTimeout(ref, 60));
+    return lyr;
+  };
   iniMap = L.map('iniMap', { zoomControl:false, scrollWheelZoom:false, dragging:false, doubleClickZoom:false, attributionControl:false }).setView([-3.66, -38.80], 8);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19 }).addTo(iniMap);
+  rtFundo(iniMap).addTo(iniMap);
   L.marker([CONFIG.SEDE.lat, CONFIG.SEDE.lng], { icon: L.divIcon({ className:'', html:'<div class="rt-hq" style="transform:scale(.7)"><div class="rt-hq__core"></div></div>', iconSize:[44, 44], iconAnchor:[22, 22] }), zIndexOffset:2000, interactive:false }).addTo(iniMap);
   const ref = iniMap, on = Q.munSet(i.id);
   const res = await Promise.allSettled(DB.municipios.map(async m => { const r = await fetch(CONFIG.IBGE_MALHA(m.ibge)); if (!r.ok) throw new Error(m.nome); return { m, geo: await r.json() }; }));
