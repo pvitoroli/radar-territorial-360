@@ -511,8 +511,13 @@ function restyle(){ Object.keys(layers).forEach(id => { const l = layers[id]; if
 
 function initMap(){
   map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true, zoomSnap:.25 }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
-  baseMapa = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:16, attribution:'Esri, HERE, Garmin, © OpenStreetMap' });
+    baseMapa = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom:16, maxZoom:19, attribution:'Esri, HERE, Garmin, © OpenStreetMap' }).addTo(map);
   baseSat  = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Imagens © Esri' });
+
+  /* redesenha o fundo depois que o mapa termina de se posicionar */
+  const refreshBase = () => { map.invalidateSize(); (map.hasLayer(baseSat) ? baseSat : baseMapa).redraw(); };
+  map.whenReady(() => setTimeout(refreshBase, 300));
+  map.on('moveend', () => { if (!map._baseOk){ map._baseOk = true; setTimeout(refreshBase, 50); } });
 
   /* sede ArcelorMittal Pecém */
   L.marker([CONFIG.SEDE.lat, CONFIG.SEDE.lng], {
