@@ -667,9 +667,19 @@ function restyle(){
   });
 }
 function initMap(){
-  map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true, zoomSnap:.25 }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
-  baseMapa = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { subdomains:'abcd', maxZoom:19, attribution:'© OpenStreetMap · © CARTO' }).addTo(map);
-  baseSat  = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Imagens © Esri' });
+    /* fundo cinza Esri + reserva OpenStreetMap + redesenho após zoom */
+  const rtFundo = mp => {
+    const lyr = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom:16, maxZoom:19, updateWhenZooming:false, keepBuffer:4, attribution:'Esri, HERE, Garmin, © OpenStreetMap' });
+    let f = 0, t = false;
+    lyr.on('tileerror', () => { if (++f < 4 || t) return; t = true; console.warn('Fundo Esri indisponível. Usando OpenStreetMap.'); lyr.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); });
+    const ref = () => { mp.invalidateSize(); mp.eachLayer(l => { if (l instanceof L.TileLayer) l.redraw(); }); };
+    mp.whenReady(() => setTimeout(ref, 300));
+    mp.on('zoomend', () => setTimeout(ref, 60));
+    return lyr;
+  };
+  map = L.map('map', { zoomControl:false, scrollWheelZoom:false, attributionControl:true }).setView(CONFIG.VIEW.center, CONFIG.VIEW.zoom);
+  baseMapa = rtFundo(map).addTo(map);
+  baseSat  = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, updateWhenZooming:false, attribution:'Imagens © Esri' });
   L.marker([CONFIG.SEDE.lat, CONFIG.SEDE.lng], {
     icon: L.divIcon({ className:'', html:'<div class="rt-hq"><div class="rt-hq__core"><svg viewBox="0 0 24 24" fill="#fff"><path d="M3 21V10l5 3V10l5 3V6l8 4v11z"/></svg></div></div>', iconSize:[44, 44], iconAnchor:[22, 22] }),
     zIndexOffset:2000, keyboard:false
