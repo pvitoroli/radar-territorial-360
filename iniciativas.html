@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Iniciativas | Radar Territorial 360°</title>
@@ -13,16 +13,22 @@
 <link rel="stylesheet" href="radar.css?v=20261209">
 <style>
 /* =========================================================
-   INICIATIVAS · módulos
-   1 Visão geral · 2 Eixos (sob demanda) · 3 Explorador
-   4 Alcance territorial · 5 Calendário · Ficha (painel lateral)
+   INICIATIVAS · leitura em camadas
+   1 Abertura + leitura rápida · 2 Eixos (sob demanda)
+   3 Em foco (uma iniciativa por vez, em abas)
+   4 Cobertura (quem chega onde, em três níveis)
+   5 Por território · 6 Calendário · Ficha (painel lateral)
    Linguagem: grafite #414141 + laranja como único destaque.
-   Cores de eixo só aparecem como pequenos marcadores.
    ========================================================= */
-:root{--ink:#1f2328;--ink2:#555b63;--mut:#8b9198;--line:#e7e8ea;--line2:#f1f2f3;--dark:#414141;--brand:#ff4d1f;--soft:#fff1ec;--paper:#f6f6f5}
+:root{--ink:#1f2328;--ink2:#555b63;--mut:#8b9198;--line:#e7e8ea;--line2:#f1f2f3;--dark:#414141;--brand:#ff4d1f;--soft:#fff1ec;--paper:#f6f6f5;--ease:cubic-bezier(.2,.7,.2,1)}
 
-/* ---------- 1 · título ---------- */
-.in-head{padding:calc(68px + 40px) var(--rt-pad,48px) 34px;background:var(--paper)}
+/* revelação suave ao rolar */
+.rv{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s var(--ease)}
+.rv.is-in{opacity:1;transform:none}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+
+/* ---------- 1 · abertura ---------- */
+.in-head{padding:calc(68px + 40px) var(--rt-pad,48px) 30px;background:var(--paper)}
 .in-head__row{display:flex;justify-content:space-between;align-items:end;gap:32px;flex-wrap:wrap}
 .in-head h1{font:800 clamp(28px,2.8vw,40px) Manrope,sans-serif;letter-spacing:-.035em;line-height:1.08;margin:12px 0 10px}
 .in-head p{font-size:14px;line-height:1.7;color:var(--ink2);max-width:560px;margin:0}
@@ -31,6 +37,11 @@
 .in-stats div:first-child{padding-left:0;border-left:0}
 .in-stats strong{display:block;font:800 28px Manrope,sans-serif;letter-spacing:-.03em;line-height:1}
 .in-stats span{display:block;font-size:11.5px;color:var(--mut);margin-top:6px}
+.qk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:28px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.qk div{padding:16px 18px;background:#fff}
+.qk span{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.qk p{margin-top:6px;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+.qk b{color:var(--ink);font-weight:700}
 
 /* ---------- 2 · eixos (acordeão sóbrio) ---------- */
 .ax{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -40,12 +51,11 @@
 .ax__top{display:flex;justify-content:space-between;align-items:center}
 .ax__n{font:800 34px Manrope,sans-serif;letter-spacing:-.04em;line-height:1}
 .ax__b b{font:700 13.5px Manrope,sans-serif;letter-spacing:-.01em;line-height:1.3}
-.ax__meta{margin-top:auto;font-size:11.5px;color:var(--mut)}
+.ax__meta{margin-top:auto;font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px}
 .ax__b.is-on .ax__meta{color:#c9c9c9}
 .ax__chev{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-size:11px;color:var(--mut);transition:transform .25s,border-color .2s}
 .ax__b.is-on .ax__chev{transform:rotate(180deg);border-color:rgba(255,255,255,.25);color:#fff}
-.ax__dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
-.ax__panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,.7,.2,1)}
+.ax__panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
 .ax__panel.is-open{grid-template-rows:1fr}
 .ax__panel > div{overflow:hidden}
 .ax__inner{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;margin-top:12px;padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:16px}
@@ -59,110 +69,124 @@
 .ax__kpi{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1px solid var(--line2);font-size:12.5px;color:var(--ink2)}
 .ax__kpi b{font:800 20px Manrope,sans-serif;letter-spacing:-.02em;color:var(--ink)}
 
-/* ---------- 3 · explorador ---------- */
-.ex{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:640px}
-.ex__nav{display:flex;flex-direction:column;border-right:1px solid var(--line);background:#fbfbfa;min-height:0}
-.ex__search{padding:14px;border-bottom:1px solid var(--line)}
-.ex__search .rt-search{max-width:none;min-width:0;width:100%;height:40px}
-.ex__list{flex:1;overflow-y:auto;padding:8px;max-height:720px;scrollbar-width:thin}
-.ex__g{display:flex;align-items:center;gap:8px;padding:12px 10px 6px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.ex__i{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:9px;padding:9px 10px;font-size:13px;color:var(--ink2);transition:background .15s,color .15s}
-.ex__i:hover{background:#fff;color:var(--ink)}
-.ex__i.is-on{background:var(--dark);color:#fff;font-weight:700}
-.ex__i small{margin-left:auto;display:flex;gap:2px}
-.ex__i small i{width:5px;height:12px;border-radius:2px;background:#dfe1e3}
-.ex__i small i.on{background:var(--dark)}
-.ex__i.is-on small i{background:rgba(255,255,255,.22)}
-.ex__i.is-on small i.on{background:var(--brand)}
-.ex__main{padding:28px 30px 30px;min-width:0}
-.ex__top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-.ex__crumb{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.ex__main h2{font:800 clamp(24px,2.4vw,32px) Manrope,sans-serif;letter-spacing:-.035em;line-height:1.1;margin:10px 0 8px}
-.ex__tags{display:flex;gap:6px;flex-wrap:wrap}
-.ex__about{margin-top:18px;font-size:14px;line-height:1.75;color:var(--ink2);max-width:720px}
-.ex__grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-top:22px}
-.ex__card{border:1px solid var(--line);border-radius:14px;padding:18px}
-.ex__card h4{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:800 13px Manrope,sans-serif;letter-spacing:-.01em;margin-bottom:14px}
-.ex__card h4 small{font:600 11px 'DM Sans',sans-serif;color:var(--mut)}
-.ex__card--wide{grid-column:1 / -1}
-/* presença por município */
-.terr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.terr__m{position:relative;padding:14px 12px 12px;border-radius:12px;border:1px solid var(--line2);background:#fbfbfa;min-height:118px;display:flex;flex-direction:column;gap:6px;transition:border-color .2s}
-.terr__m.on{background:#fff;border-color:var(--dark)}
-.terr__m.on::before{content:"";position:absolute;left:12px;right:12px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--brand)}
-.terr__m b{font:700 12.5px Manrope,sans-serif;line-height:1.25}
-.terr__m span{font-size:11px;color:var(--mut)}
-.terr__m strong{margin-top:auto;font:800 22px Manrope,sans-serif;letter-spacing:-.03em;line-height:1}
-.terr__m.off strong{color:#c3c8cd;font-size:13px;font-weight:700}
-.terr__m em{font-style:normal;font-size:10.5px;color:var(--mut)}
-/* medidor de alcance */
-.gauge{display:flex;align-items:center;gap:18px}
-.gauge svg{width:112px;height:112px;flex:none;transform:rotate(-90deg)}
-.gauge circle{fill:none;stroke-width:10}
-.gauge__t strong{display:block;font:800 30px Manrope,sans-serif;letter-spacing:-.04em;line-height:1}
-.gauge__t span{display:block;font-size:12px;color:var(--ink2);margin-top:6px;line-height:1.5}
-.gauge__rows{display:grid;gap:8px;margin-top:16px}
-.gauge__rows div{display:flex;justify-content:space-between;font-size:12.5px;padding-bottom:8px;border-bottom:1px solid var(--line2)}
-.gauge__rows div:last-child{border-bottom:0}
-.gauge__rows span{color:var(--mut)}
-.gauge__rows b{font-weight:700}
-/* leitura estratégica */
-.reads{display:grid;gap:10px}
-.read{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
-.read i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--line2);font-style:normal;font-size:13px}
-.read b{display:block;font-size:13px;margin-bottom:2px}
-.read p{font-size:12.5px;color:var(--ink2);line-height:1.6}
-.strat{margin-top:14px;padding:14px 16px;border-left:3px solid var(--brand);background:#fbfbfa;border-radius:0 10px 10px 0;font-size:13px;line-height:1.7;color:var(--ink2)}
-.strat .rt-label{display:block;margin-bottom:4px}
-/* sinergias */
-.syn{display:grid;gap:8px}
-.syn button{display:grid;grid-template-columns:minmax(0,1fr) 90px 36px;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:6px 4px;border-radius:8px;font-size:12.5px}
+/* ---------- 3 · em foco ---------- */
+.sp{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+.sp__idx{position:sticky;top:96px;max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin;padding-right:6px}
+.sp__g{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.sp__g:first-child{margin-top:0}
+.sp__i{position:relative;display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;background:none;padding:7px 0 7px 14px;font-size:13.5px;color:var(--mut);transition:color .2s}
+.sp__i::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--line);transition:background .2s}
+.sp__i i{font:700 10.5px Manrope,sans-serif;font-style:normal;color:#c3c8cd;width:18px;flex:none}
+.sp__i:hover{color:var(--ink)}
+.sp__i.is-on{color:var(--ink);font-weight:700}
+.sp__i.is-on::before{background:var(--brand)}
+.sp__i.is-on i{color:var(--brand)}
+.sp__card{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.sp__bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line2)}
+.sp__crumb{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.sp__nav{display:flex;align-items:center;gap:6px}
+.sp__nav span{font:700 11.5px Manrope,sans-serif;color:var(--mut);min-width:44px;text-align:center}
+.sp__nav button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:14px;color:var(--ink2);transition:border-color .2s,color .2s}
+.sp__nav button:hover{border-color:var(--dark);color:var(--ink)}
+.sp__body{padding:28px 32px 30px}
+.sp__body h2{font:800 clamp(26px,2.8vw,38px) Manrope,sans-serif;letter-spacing:-.04em;line-height:1.05}
+.sp__tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.sp__lead{margin-top:18px;font:500 clamp(16px,1.35vw,19px)/1.6 'DM Sans',sans-serif;color:var(--ink2);max-width:760px}
+.sp__lead b{color:var(--ink);font-weight:700}
+/* linha de território */
+.route{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin:30px 0 6px}
+.route::before{content:"";position:absolute;left:12.5%;right:12.5%;top:13px;height:2px;background:var(--line)}
+.route__fill{position:absolute;top:13px;height:2px;background:var(--dark);transition:left .5s var(--ease),right .5s var(--ease)}
+.route__n{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.route__n i{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font:800 10.5px Manrope,sans-serif;font-style:normal;color:#c3c8cd;transition:all .3s var(--ease)}
+.route__n.on i{border-color:var(--dark);background:var(--dark);color:#fff}
+.route__n.on.q i{background:var(--brand);border-color:var(--brand)}
+.route__n b{font:700 12.5px Manrope,sans-serif}
+.route__n span{font-size:11px;color:var(--mut)}
+.route__n:not(.on) b{color:#b3b8bd;font-weight:600}
+/* abas */
+.tb{display:flex;gap:22px;margin-top:26px;border-bottom:1px solid var(--line)}
+.tb button{position:relative;border:0;background:none;padding:10px 0 12px;font-size:13px;font-weight:700;color:var(--mut);transition:color .2s}
+.tb button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--brand);transform:scaleX(0);transition:transform .3s var(--ease)}
+.tb button:hover{color:var(--ink)}
+.tb button.is-on{color:var(--ink)}
+.tb button.is-on::after{transform:scaleX(1)}
+.tp{padding-top:22px;animation:rt-in .35s ease}
+@keyframes rt-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line2);border:1px solid var(--line2);border-radius:14px;overflow:hidden}
+.facts div{padding:16px 18px;background:#fff}
+.facts strong{display:block;font:800 26px Manrope,sans-serif;letter-spacing:-.03em;line-height:1}
+.facts span{display:block;font-size:11.5px;color:var(--mut);margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:22px}
+.blk-t{display:block;margin-bottom:10px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.prose{font-size:13.5px;line-height:1.75;color:var(--ink2)}
+.strat{padding:16px 18px;border-left:3px solid var(--brand);background:#fbfbfa;border-radius:0 12px 12px 0;font-size:13.5px;line-height:1.7;color:var(--ink2)}
+.na{color:#b3b8bd;font-style:italic}
+.notes{display:grid;gap:12px}
+.note{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:13px;line-height:1.6;color:var(--ink2)}
+.note i{font-style:normal;color:var(--brand);font-weight:800}
+.note b{color:var(--ink)}
+/* território (aba) */
+.mrows{display:grid;gap:4px}
+.mrow{display:grid;grid-template-columns:170px minmax(0,1fr) 90px;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line2);font-size:13px}
+.mrow:last-child{border-bottom:0}
+.mrow b{font-weight:700}
+.mrow.off b{color:#b3b8bd;font-weight:600}
+.mrow i{display:block;height:8px;border-radius:8px;background:var(--line2);position:relative;overflow:hidden}
+.mrow i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--dark);border-radius:8px;transition:width .6s var(--ease)}
+.mrow small{font-size:11.5px;color:var(--mut);text-align:right}
+.mrow.off small{color:#c3c8cd}
+/* conexões (aba) */
+.syn{display:grid;gap:2px}
+.syn button{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:10px 6px;border-radius:10px;font-size:13px;transition:background .15s}
 .syn button:hover{background:#fbfbfa}
-.syn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.syn span{display:flex;align-items:center;gap:10px;min-width:0;font-weight:600}
+.syn span em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .syn i{display:block;height:6px;border-radius:6px;background:var(--line2);position:relative;overflow:hidden}
 .syn i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--dark);border-radius:6px}
-.syn b{font:800 12px Manrope,sans-serif;text-align:right}
-.ex__foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
-.ex__empty{color:#a9aeb4;font-style:italic}
+.syn b{font:800 12.5px Manrope,sans-serif;text-align:right}
+.sp__foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px;padding-top:18px;border-top:1px solid var(--line2)}
+.sp__foot small{font-size:12px;color:var(--mut)}
 
-/* ---------- 4 · alcance territorial ---------- */
-.rc{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.rc__head,.rc__row{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(64px,.5fr)) 90px;align-items:center}
-.rc__head{padding:12px 20px;border-bottom:1px solid var(--line);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
-.rc__head span{text-align:center}
-.rc__head span:first-child,.rc__head span:last-child{text-align:left}
-.rc__row{padding:10px 20px;border-bottom:1px solid var(--line2);cursor:pointer;transition:background .15s}
-.rc__row:last-child{border-bottom:0}
-.rc__row:hover{background:#fbfbfa}
-.rc__row > span:first-child{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;min-width:0}
-.rc__row > span:first-child em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rc__cell{display:grid;place-items:center}
-.rc__cell i{width:14px;height:14px;border-radius:50%;border:1.5px solid #d3d6d9}
-.rc__cell i.on{border:0;background:var(--dark)}
-.rc__cell b{font:800 10px Manrope,sans-serif;color:#fff;background:var(--brand);min-width:20px;height:20px;padding:0 5px;border-radius:999px;display:grid;place-items:center}
-.rc__reach{display:flex;align-items:center;gap:8px}
-.rc__reach i{flex:1;height:6px;border-radius:6px;background:var(--line2);position:relative;overflow:hidden}
-.rc__reach i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--dark);border-radius:6px}
-.rc__reach b{font:800 12px Manrope,sans-serif;min-width:24px;text-align:right}
-.rc__legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--ink2)}
-.rc__legend span{display:inline-flex;align-items:center;gap:7px}
-.rc__legend i{width:12px;height:12px;border-radius:50%;background:var(--dark)}
-.rc__legend i.o{background:#fff;border:1.5px solid #d3d6d9}
-.rc__legend b{font:800 9px Manrope,sans-serif;color:#fff;background:var(--brand);padding:2px 6px;border-radius:999px}
-.tm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.tm__c{padding:20px;background:#fff;border:1px solid var(--line);border-radius:16px;cursor:pointer;transition:border-color .2s}
-.tm__c:hover{border-color:#cfd3d7}
-.tm__c b{display:block;font:700 13px Manrope,sans-serif}
-.tm__c strong{display:block;font:800 40px Manrope,sans-serif;letter-spacing:-.04em;line-height:1;margin:14px 0 4px}
-.tm__c > span{font-size:12px;color:var(--mut)}
-.tm__bars{display:grid;gap:7px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line2)}
-.tm__bars div{display:grid;grid-template-columns:8px minmax(0,1fr) 44px 18px;gap:8px;align-items:center;font-size:11.5px;color:var(--ink2)}
-.tm__bars i{display:block;height:5px;border-radius:5px;background:var(--line2);position:relative;overflow:hidden}
-.tm__bars i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--dark);border-radius:5px}
-.tm__bars b{font:800 11.5px Manrope,sans-serif;text-align:right}
-.tm__bars em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- 4 · cobertura em três níveis ---------- */
+.cv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cv__col{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 22px 14px;display:flex;flex-direction:column}
+.cv__head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line2)}
+.cv__head b{display:block;font:800 16px Manrope,sans-serif;letter-spacing:-.02em}
+.cv__head small{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+.cv__head strong{font:800 36px Manrope,sans-serif;letter-spacing:-.04em;line-height:.9}
+.cv__col.lead .cv__head strong{color:var(--brand)}
+.cv__list{display:grid;margin-top:6px}
+.cv__it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:10px 4px;border-bottom:1px solid var(--line2);font-size:13px;transition:background .15s}
+.cv__it:last-child{border-bottom:0}
+.cv__it:hover{background:#fbfbfa}
+.cv__it > span{display:flex;align-items:center;gap:10px;min-width:0;font-weight:600}
+.cv__it > span em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv__it small{font-size:11px;color:var(--mut);white-space:nowrap}
+.pips{display:flex;gap:3px}
+.pips i{width:7px;height:7px;border-radius:50%;background:#e2e4e6}
+.pips i.on{background:var(--dark)}
+.cv__empty{padding:18px 4px;font-size:12.5px;color:var(--mut)}
 
-/* ---------- 5 · calendário ---------- */
+/* ---------- 5 · por território ---------- */
+.tt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tt__c{display:flex;flex-direction:column;text-align:left;padding:22px;background:#fff;border:1px solid var(--line);border-radius:18px;transition:border-color .2s,transform .25s var(--ease)}
+.tt__c:hover{border-color:#cfd3d7;transform:translateY(-2px)}
+.tt__c b{font:700 13.5px Manrope,sans-serif}
+.tt__n{display:flex;align-items:baseline;gap:8px;margin:16px 0 4px}
+.tt__n strong{font:800 44px Manrope,sans-serif;letter-spacing:-.045em;line-height:1}
+.tt__n span{font-size:12px;color:var(--mut)}
+.tt__ring{height:6px;border-radius:6px;background:var(--line2);overflow:hidden;margin:10px 0 16px}
+.tt__ring i{display:block;height:100%;width:var(--w);background:var(--dark);border-radius:6px}
+.tt__ax{display:grid;gap:7px;padding-top:14px;border-top:1px solid var(--line2)}
+.tt__ax div{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}
+.tt__ax div.off{color:#c3c8cd}
+.tt__ax em{font-style:normal;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt__ax b{font:800 12px Manrope,sans-serif}
+.tt__go{margin-top:16px;font-size:12px;font-weight:700;color:var(--mut)}
+.tt__c:hover .tt__go{color:var(--brand)}
+
+/* ---------- 6 · calendário ---------- */
 .cal-wrap{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:auto}
 .cal{width:100%;border-collapse:collapse;min-width:880px;font-size:12.5px}
 .cal th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;padding:14px 4px;border-bottom:1px solid var(--line);text-align:center}
@@ -176,13 +200,20 @@
 .cal .slot.l{border-top-right-radius:0;border-bottom-right-radius:0}
 .cal .slot.r{border-top-left-radius:0;border-bottom-left-radius:0}
 .cal .slot.m{border-radius:0}
-.cal td.na{color:#c3c8cd;font-size:11.5px;font-style:italic;text-align:left;padding-left:10px}
 .cal tr.grp td{background:#fafafa;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;padding:9px 18px;height:auto}
+.cal-empty{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:28px 30px;background:#fff;border:1px solid var(--line);border-radius:18px}
+.cal-empty__m{display:grid;grid-template-columns:repeat(12,22px);gap:4px}
+.cal-empty__m span{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:9.5px;color:#b3b8bd}
+.cal-empty__m i{width:22px;height:34px;border-radius:6px;background:var(--line2)}
+.cal-empty__m span.now i{background:var(--brand);opacity:.85}
+.cal-empty__m span.now{color:var(--brand);font-weight:700}
+.cal-empty b{display:block;font:800 17px Manrope,sans-serif;letter-spacing:-.02em}
+.cal-empty p{margin-top:6px;font-size:13px;color:var(--ink2);line-height:1.6;max-width:460px}
 
 /* ---------- ficha (painel lateral) ---------- */
 .in-sheet-bg{position:fixed;inset:0;z-index:1100;background:rgba(30,30,30,.35);opacity:0;pointer-events:none;transition:opacity .3s}
 .in-sheet-bg.is-open{opacity:1;pointer-events:auto}
-.in-sheet{position:fixed;top:0;right:0;bottom:0;z-index:1101;width:min(860px,100%);display:flex;flex-direction:column;background:var(--paper);box-shadow:-20px 0 60px rgba(0,0,0,.18);transform:translateX(102%);transition:transform .45s cubic-bezier(.2,.7,.2,1);visibility:hidden}
+.in-sheet{position:fixed;top:0;right:0;bottom:0;z-index:1101;width:min(860px,100%);display:flex;flex-direction:column;background:var(--paper);box-shadow:-20px 0 60px rgba(0,0,0,.18);transform:translateX(102%);transition:transform .45s var(--ease);visibility:hidden}
 .in-sheet.is-open{transform:none;visibility:visible}
 .in-sheet__bar{flex:none;display:flex;align-items:center;gap:10px;height:62px;padding:0 16px 0 20px;background:#fff;border-bottom:1px solid var(--line)}
 .in-sheet__bar .grow{flex:1}
@@ -258,7 +289,7 @@
 .pg-ring__icon{display:grid;gap:2.5px;width:11px}
 .pg-ring__icon i{display:block;height:1.6px;border-radius:2px;background:currentColor}
 .pg-ring__icon i:nth-child(2){width:72%}
-.pg-dock{position:fixed;left:0;bottom:120px;z-index:950;display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:0;border-radius:0 999px 999px 0;background:#414141;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.2);transform:translateX(-110%);transition:transform .4s cubic-bezier(.2,.7,.2,1),background .2s}
+.pg-dock{position:fixed;left:0;bottom:120px;z-index:950;display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:0;border-radius:0 999px 999px 0;background:#414141;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.2);transform:translateX(-110%);transition:transform .4s var(--ease),background .2s}
 .pg-dock.is-on{transform:translateX(0)}
 .pg-dock:hover{background:#383838}
 .pg-dock .pg-ring{width:32px;height:32px}
@@ -266,7 +297,7 @@
 .pg-dock .pg-ring circle.pg-ring__val{stroke:#ff4d1f}
 .pg-dock__tip{position:absolute;left:calc(100% + 10px);top:50%;transform:translate(-4px,-50%);padding:6px 10px;border-radius:8px;background:#414141;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .pg-dock:hover .pg-dock__tip,.pg-dock:focus-visible .pg-dock__tip{opacity:1;transform:translate(0,-50%)}
-.pg-panel{position:fixed;left:16px;bottom:120px;z-index:960;width:268px;max-height:calc(100vh - 220px);display:flex;flex-direction:column;border:1px solid rgba(0,0,0,.06);border-radius:16px;background:rgba(255,255,255,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 1px 3px rgba(20,20,20,.05),0 16px 40px rgba(20,20,20,.14);overflow:hidden;transform-origin:bottom left;animation:pg-open .24s cubic-bezier(.2,.7,.2,1)}
+.pg-panel{position:fixed;left:16px;bottom:120px;z-index:960;width:268px;max-height:calc(100vh - 220px);display:flex;flex-direction:column;border:1px solid rgba(0,0,0,.06);border-radius:16px;background:rgba(255,255,255,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 1px 3px rgba(20,20,20,.05),0 16px 40px rgba(20,20,20,.14);overflow:hidden;transform-origin:bottom left;animation:pg-open .24s var(--ease)}
 .pg-panel[hidden]{display:none}
 @keyframes pg-open{from{opacity:0;transform:translateX(-10px) scale(.96)}to{opacity:1;transform:none}}
 .pg-panel__head{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-bottom:1px solid #f1f2f3}
@@ -290,19 +321,30 @@
 .pg-list a.is-active::before{left:3px;width:3px;height:16px;margin-top:-8px;border-radius:3px;background:#ff4d1f}
 
 /* ---------- responsivo ---------- */
-@media (max-width:1200px){.ax{grid-template-columns:repeat(3,minmax(0,1fr))}.tm{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:1024px){.ex{grid-template-columns:1fr}.ex__nav{border-right:0;border-bottom:1px solid var(--line)}.ex__list{max-height:260px}.ax__inner{grid-template-columns:1fr}}
-@media (max-width:980px){.in-pbody{grid-template-columns:1fr}.in-facts{grid-template-columns:repeat(2,1fr)}.in-fact:nth-child(3){border-left:0}.in-fact:nth-child(n+3){border-top:1px solid var(--line)}.ex__grid{grid-template-columns:1fr}}
-@media (max-width:700px){.terr{grid-template-columns:repeat(2,minmax(0,1fr))}.rc{overflow-x:auto}.rc__head,.rc__row{min-width:640px}}
-@media (max-width:600px){
-  .ax,.tm,.in-kv,.in-res,.in-gal,.ax__list{grid-template-columns:1fr}
+@media (max-width:1200px){.ax{grid-template-columns:repeat(3,minmax(0,1fr))}.tt{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1024px){
+  .sp{grid-template-columns:1fr}
+  .sp__idx{position:static;max-height:none;display:flex;gap:6px;overflow-x:auto;padding:0 0 6px}
+  .sp__g{display:none}
+  .sp__i{flex:none;width:auto;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;white-space:nowrap}
+  .sp__i::before,.sp__i i{display:none}
+  .sp__i.is-on{background:var(--dark);border-color:var(--dark);color:#fff}
+  .ax__inner,.two{grid-template-columns:1fr}
+  .cv{grid-template-columns:1fr}
+}
+@media (max-width:980px){.in-pbody{grid-template-columns:1fr}.in-facts,.facts{grid-template-columns:repeat(2,1fr)}.in-fact:nth-child(3){border-left:0}.in-fact:nth-child(n+3){border-top:1px solid var(--line)}.qk{grid-template-columns:1fr}.cal-empty{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .ax,.tt,.in-kv,.in-res,.in-gal,.ax__list{grid-template-columns:1fr}
   .in-stats div{padding:0 12px}
-  .ex__main{padding:22px 18px}
+  .sp__body{padding:22px 18px}
+  .sp__bar{padding:14px 18px}
+  .route__n b{font-size:11px}
+  .mrow{grid-template-columns:110px minmax(0,1fr) 70px}
   .in-pn{flex-direction:column}
   .pg-dock{bottom:96px;height:46px}
   .pg-panel{left:10px;bottom:96px;width:calc(100vw - 20px);max-width:300px}
 }
-@media (prefers-reduced-motion:reduce){.pg-panel{animation:none}.in-sheet,.ax__panel{transition:none}}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.pg-panel,.tp{animation:none}.in-sheet,.ax__panel{transition:none}}
 </style>
 </head>
 <body>
@@ -353,7 +395,7 @@
 </div>
 
 <main>
-<!-- ================= 1 · VISÃO GERAL ================= -->
+<!-- ================= 1 · ABERTURA ================= -->
 <section class="in-head" id="topo" data-guide="Visão geral">
   <div class="in-head__row">
     <div>
@@ -368,55 +410,54 @@
       <div><strong id="kMun">–</strong><span>municípios</span></div>
     </div>
   </div>
+  <div class="qk" id="quick" aria-label="Leitura rápida"></div>
 </section>
 
 <!-- ================= 2 · EIXOS ================= -->
 <section class="rt-section" id="eixos" data-guide="Eixos de atuação">
-  <div class="rt-section__head">
+  <div class="rt-section__head rv">
     <div><span class="rt-eyebrow">Eixos de atuação</span><h2>Cinco frentes, um território.</h2></div>
     <p>Selecione um eixo para ver as iniciativas que o compõem.</p>
   </div>
-  <div class="ax" id="axes"></div>
+  <div class="ax rv" id="axes"></div>
   <div class="ax__panel" id="axPanel"><div><div id="axInner"></div></div></div>
 </section>
 
-<!-- ================= 3 · EXPLORADOR ================= -->
-<section class="rt-section rt-section--tight" id="explorador" data-guide="Explorador">
-  <div class="rt-section__head">
-    <div><span class="rt-eyebrow">Explorador</span><h2>Uma iniciativa por vez.</h2></div>
-    <p>O que é, onde está, até onde chega e com quais outras frentes se conecta.</p>
+<!-- ================= 3 · EM FOCO ================= -->
+<section class="rt-section rt-section--tight" id="foco" data-guide="Em foco">
+  <div class="rt-section__head rv">
+    <div><span class="rt-eyebrow">Em foco</span><h2>Uma iniciativa por vez.</h2></div>
+    <p>Navegue pelo índice ou use as setas do teclado ← →.</p>
   </div>
-  <div class="ex">
-    <aside class="ex__nav">
-      <div class="ex__search"><label class="rt-search"><span aria-hidden="true">⌕</span><input id="exQ" type="search" placeholder="Buscar iniciativa" aria-label="Buscar iniciativa"></label></div>
-      <div class="ex__list" id="exList" role="listbox" aria-label="Iniciativas"></div>
-    </aside>
-    <div class="ex__main" id="exMain" aria-live="polite"></div>
+  <div class="sp rv">
+    <nav class="sp__idx" id="spIdx" aria-label="Índice de iniciativas"></nav>
+    <article class="sp__card" id="spCard" aria-live="polite"></article>
   </div>
 </section>
 
-<!-- ================= 4 · ALCANCE TERRITORIAL ================= -->
-<section class="rt-section rt-section--tight" id="alcance" data-guide="Alcance territorial">
-  <div class="rt-section__head">
-    <div><span class="rt-eyebrow">Alcance territorial</span><h2>Quem chega onde.</h2></div>
-    <div class="rt-tabs" id="rcToggle">
-      <button class="is-active" data-v="ini">Por iniciativa</button>
-      <button data-v="mun">Por município</button>
-    </div>
+<!-- ================= 4 · COBERTURA ================= -->
+<section class="rt-section rt-section--tight" id="cobertura" data-guide="Cobertura">
+  <div class="rt-section__head rv">
+    <div><span class="rt-eyebrow">Cobertura</span><h2>Quem chega onde.</h2></div>
+    <p>As iniciativas agrupadas pelo alcance: das que estão em todos os municípios às que são próprias de um território.</p>
   </div>
-  <div id="rcIni">
-    <div class="rc" id="rc"></div>
-    <div class="rc__legend"><span><i></i>Presente</span><span><i class="o"></i>Ausente</span><span><b>7</b>Projetos no município</span></div>
-  </div>
-  <div id="rcMun" hidden><div class="tm" id="tm"></div></div>
+  <div class="cv rv" id="cv"></div>
 </section>
 
-<!-- ================= 5 · CALENDÁRIO ================= -->
+<!-- ================= 5 · POR TERRITÓRIO ================= -->
+<section class="rt-section rt-section--tight" id="territorios" data-guide="Por território">
+  <div class="rt-section__head rv">
+    <div><span class="rt-eyebrow">Por território</span><h2>O que cada município reúne.</h2></div>
+  </div>
+  <div class="tt rv" id="tt"></div>
+</section>
+
+<!-- ================= 6 · CALENDÁRIO ================= -->
 <section class="rt-section rt-section--tight" id="calendario" data-guide="Calendário">
-  <div class="rt-section__head">
+  <div class="rt-section__head rv">
     <div><span class="rt-eyebrow">Calendário <span id="calYear"></span></span><h2>Quando cada iniciativa acontece.</h2></div>
   </div>
-  <div class="cal-wrap"><table class="cal" id="cal"></table></div>
+  <div class="rv" id="calBox"></div>
 </section>
 </main>
 
@@ -450,7 +491,7 @@ const CONFIG = {
    BASE LOCAL – Radar Comunidade · COM & RI 2026
    INICIATIVA – campos opcionais:
      tipo, status ('ativo'|'concluido'|'planejado'), resumo, objetivo, publico, parceiros,
-     estrategia  → diretriz estratégica (texto exibido no Explorador)
+     estrategia  → diretriz estratégica (exibida em "Em foco" e na ficha)
      indicadores:[{rotulo,valor,unidade,periodo,fonte,restrito}]  (restrito:true não aparece),
      ods:[1..17], meses:[1..12], edicoes:[{data,titulo,descricao}], fotos:[{url,legenda}]
    PROJETO: { id, iniciativaId, nome, executor, municipioId, comunidadeIds:[], periodo, status, descricao }
@@ -515,7 +556,6 @@ const ODS_CORES = ['#e5243b','#dda63a','#4c9f38','#c5192d','#ff3a21','#26bde2','
    ========================================================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const nf = (n, d = 0) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits:d, minimumFractionDigits:d });
 const fmtV = n => (n == null || n === '' ? '—' : isNaN(n) ? esc(n) : nf(n));
 const fmtDate = d => { const p = String(d || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (d || ''); };
@@ -524,6 +564,7 @@ const sname = i => i.nome.split(' (')[0];
 const pad2 = n => String(n).padStart(2, '0');
 const txt = v => v ? esc(v) : '<span class="in-empty">Em levantamento</span>';
 const lista = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('is-visible'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-visible'), 2400); }
 async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch{ toast('Não foi possível copiar o link'); } }
 
@@ -557,18 +598,28 @@ const Q = {
   iniEm: munId => DB.atuacoes.filter(a => a.municipioId === munId).map(a => Q.ini(a.iniciativaId)).filter(Boolean),
   comsPot: iniId => { const s = Q.munSet(iniId); return DB.comunidades.filter(c => s.has(c.municipioId)); },
   publicos: ini => (ini.indicadores || []).filter(x => !x.restrito),
-  /* sobreposição territorial (índice de Jaccard entre municípios) */
-  overlap(a, b){ const A = Q.munSet(a), B = Q.munSet(b); const inter = [...A].filter(x => B.has(x)).length, uni = new Set([...A, ...B]).size; return uni ? inter / uni : 0; }
+  overlap(a, b){ const A = Q.munSet(a), B = Q.munSet(b); const inter = [...A].filter(x => B.has(x)).length, uni = new Set([...A, ...B]).size; return uni ? inter / uni : 0; },
+  /* ordem de leitura: eixo a eixo */
+  ordem: () => EIXOS.flatMap(e => Q.iniDoEixo(e.id))
 };
 
 /* =========================================================
-   1 · VISÃO GERAL
+   1 · ABERTURA + LEITURA RÁPIDA
    ========================================================= */
 function renderOverview(){
+  const ms = DB.municipios;
   $('#kIni').textContent = DB.iniciativas.length;
   $('#kEixos').textContent = pad2(EIXOS.length);
   $('#kProj').textContent = DB.iniciativas.reduce((s, i) => s + Q.nProj(i.id), 0) || '—';
   $('#kMun').textContent = pad2(new Set(DB.atuacoes.map(a => a.municipioId)).size);
+
+  const topMun = [...ms].sort((a, b) => Q.iniEm(b.id).length - Q.iniEm(a.id).length)[0];
+  const total = DB.iniciativas.filter(i => Q.munSet(i.id).size === ms.length);
+  const pres = EIXOS.map(e => ({ e, n: Q.iniDoEixo(e.id).reduce((s, i) => s + Q.munSet(i.id).size, 0) })).sort((a, b) => b.n - a.n)[0];
+  $('#quick').innerHTML = `
+    <div><span>Território mais atendido</span><p><b>${esc(short(topMun.nome))}</b> reúne ${Q.iniEm(topMun.id).length} das ${DB.iniciativas.length} iniciativas.</p></div>
+    <div><span>Presença integral</span><p>${total.length ? `<b>${esc(lista(total.map(sname)))}</b> ${total.length === 1 ? 'é a única que chega' : 'chegam'} aos ${ms.length} municípios.` : 'Nenhuma iniciativa está nos quatro municípios.'}</p></div>
+    <div><span>Eixo mais presente</span><p><b>${esc(pres.e.nome)}</b> soma ${pres.n} presenças municipais.</p></div>`;
 }
 
 /* =========================================================
@@ -581,7 +632,7 @@ function renderAxes(){
     return `<button class="ax__b ${axOpen === e.id ? 'is-on' : ''}" data-e="${e.id}" aria-expanded="${axOpen === e.id}" aria-controls="axPanel">
       <span class="ax__top"><span class="ax__n">${pad2(inis.length)}</span><span class="ax__chev" aria-hidden="true">▾</span></span>
       <b>${esc(e.nome)}</b>
-      <span class="ax__meta"><span class="ax__dot" style="--c:${e.cor};display:inline-block;margin-right:6px"></span>${mun.size} município${mun.size === 1 ? '' : 's'}</span>
+      <span class="ax__meta"><span class="dot" style="--c:${e.cor}"></span>${plural(mun.size, 'município', 'municípios')}</span>
     </button>`;
   }).join('');
   $('#axes').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { axOpen = axOpen === b.dataset.e ? '' : b.dataset.e; renderAxes(); renderAxPanel(); });
@@ -594,8 +645,8 @@ function renderAxPanel(){
   const proj = inis.reduce((s, i) => s + Q.nProj(i.id), 0);
   const presencas = inis.reduce((s, i) => s + Q.munSet(i.id).size, 0);
   $('#axInner').innerHTML = `<div class="ax__inner">
-    <div><h3>${esc(e.nome)}</h3><p>Abra uma iniciativa no Explorador para ver a leitura completa.</p>
-      <div class="ax__list">${inis.map(i => `<button class="ax__item" data-x="${i.id}"><span class="ax__dot" style="--c:${e.cor}"></span>${esc(sname(i))}<small>${Q.munSet(i.id).size}/${DB.municipios.length} →</small></button>`).join('')}</div>
+    <div><h3>${esc(e.nome)}</h3><p>Selecione uma iniciativa para vê-la em foco.</p>
+      <div class="ax__list">${inis.map(i => `<button class="ax__item" data-x="${i.id}"><span class="dot" style="--c:${e.cor}"></span>${esc(sname(i))}<small>${Q.munSet(i.id).size}/${DB.municipios.length} →</small></button>`).join('')}</div>
     </div>
     <div class="ax__kpis">
       <div class="ax__kpi"><span>Iniciativas</span><b>${inis.length}</b></div>
@@ -604,148 +655,190 @@ function renderAxPanel(){
       ${proj ? `<div class="ax__kpi"><span>Projetos</span><b>${proj}</b></div>` : ''}
     </div></div>`;
   panel.classList.add('is-open');
-  $('#axInner').querySelectorAll('[data-x]').forEach(b => b.onclick = () => { selectEx(b.dataset.x); document.getElementById('explorador').scrollIntoView({ behavior:'smooth' }); });
+  $('#axInner').querySelectorAll('[data-x]').forEach(b => b.onclick = () => focusIni(b.dataset.x, true));
 }
 
 /* =========================================================
-   3 · EXPLORADOR
+   3 · EM FOCO
    ========================================================= */
-let exSel = null;
-function renderExList(){
-  const q = norm($('#exQ').value || ''), ms = DB.municipios;
-  let html = '';
-  EIXOS.forEach(e => {
-    const inis = Q.iniDoEixo(e.id).filter(i => !q || norm(i.nome).includes(q));
-    if (!inis.length) return;
-    html += `<div class="ex__g"><span class="ax__dot" style="--c:${e.cor}"></span>${esc(e.nome)}</div>`;
-    html += inis.map(i => { const s = Q.munSet(i.id); return `<button class="ex__i ${exSel === i.id ? 'is-on' : ''}" data-i="${i.id}" role="option" aria-selected="${exSel === i.id}">${esc(sname(i))}<small aria-label="${s.size} de ${ms.length} municípios">${ms.map(m => `<i class="${s.has(m.id) ? 'on' : ''}"></i>`).join('')}</small></button>`; }).join('');
-  });
-  $('#exList').innerHTML = html || `<p class="rt-small" style="padding:12px">Nenhuma iniciativa encontrada.</p>`;
-  $('#exList').querySelectorAll('[data-i]').forEach(b => b.onclick = () => selectEx(b.dataset.i));
+let fSel = null, fTab = 'visao';
+function focusIni(id, scroll){
+  fSel = id; renderIdx(); renderSpot();
+  if (scroll) document.getElementById('foco').scrollIntoView({ behavior:'smooth' });
 }
-function selectEx(id){ exSel = id; renderExList(); renderExMain(); }
-
-/* leitura estratégica gerada a partir da base (regras verificáveis) */
-function leituras(i){
+function renderIdx(){
+  let n = 0, html = '';
+  EIXOS.forEach(e => {
+    const inis = Q.iniDoEixo(e.id);
+    if (!inis.length) return;
+    html += `<div class="sp__g"><span class="dot" style="--c:${e.cor}"></span>${esc(e.nome)}</div>`;
+    html += inis.map(i => `<button class="sp__i ${fSel === i.id ? 'is-on' : ''}" data-i="${i.id}" aria-current="${fSel === i.id}"><i>${pad2(++n)}</i>${esc(sname(i))}</button>`).join('');
+  });
+  $('#spIdx').innerHTML = html;
+  $('#spIdx').querySelectorAll('[data-i]').forEach(b => b.onclick = () => focusIni(b.dataset.i));
+  const on = $('#spIdx').querySelector('.is-on');
+  if (on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'nearest' });
+}
+/* frase-síntese gerada a partir da base */
+function sintese(i){
+  const ms = DB.municipios, on = Q.munSet(i.id), np = Q.nProj(i.id);
+  const pres = ms.filter(m => on.has(m.id)).map(m => short(m.nome));
+  let s = on.size === ms.length ? `Presente nos <b>${ms.length} municípios</b> do Radar`
+        : `Presente em <b>${lista(pres)}</b>`;
+  const comQtd = Q.atuDe(i.id).filter(a => a.qtd);
+  if (np){
+    s += `, com <b>${plural(np, 'projeto', 'projetos')}</b>`;
+    if (comQtd.length > 1){ const top = [...comQtd].sort((a, b) => b.qtd - a.qtd)[0]; if (top.qtd / np > .5) s += `, a maior parte em ${esc(short(Q.mun(top.municipioId).nome))}`; }
+  }
+  const pot = Q.comsPot(i.id).length;
+  if (pot) s += `. Alcança <b>${pot} comunidades</b> mapeadas`;
+  return s + '.';
+}
+function observacoes(i){
   const ms = DB.municipios, on = Q.munSet(i.id), out = [];
   const presentes = ms.filter(m => on.has(m.id)), ausentes = ms.filter(m => !on.has(m.id));
-  /* alcance */
-  out.push({ ic:'◎', t: on.size === ms.length ? 'Cobertura total' : on.size === 1 ? 'Atuação concentrada' : 'Cobertura parcial',
-    p: `Presente em ${on.size} de ${ms.length} municípios: ${lista(presentes.map(m => short(m.nome)))}.${ausentes.length ? ` Ainda não chega a ${lista(ausentes.map(m => short(m.nome)))}.` : ''}` });
-  /* projetos */
-  const comQtd = Q.atuDe(i.id).filter(a => a.qtd);
-  if (comQtd.length){
-    const tot = comQtd.reduce((s, a) => s + a.qtd, 0), top = [...comQtd].sort((a, b) => b.qtd - a.qtd)[0];
-    out.push({ ic:'▥', t:'Distribuição de projetos', p:`${tot} projetos no total. ${short(Q.mun(top.municipioId).nome)} concentra ${top.qtd} (${nf(top.qtd / tot * 100)}%).` });
-  }
-  /* exclusividade no eixo */
   const excl = presentes.filter(m => Q.iniEm(m.id).filter(x => x.eixo === i.eixo).length === 1);
-  if (excl.length) out.push({ ic:'◆', t:'Frente única do eixo', p:`É a única iniciativa de ${Q.eixo(i.eixo).nome.toLowerCase()} em ${lista(excl.map(m => short(m.nome)))}.` });
-  /* comunidades no alcance */
-  const pot = Q.comsPot(i.id).length;
-  if (pot) out.push({ ic:'⌖', t:'Comunidades no alcance', p:`${pot} comunidades do Radar estão nos municípios onde a iniciativa atua.` });
+  if (excl.length) out.push(`É a <b>única frente de ${esc(Q.eixo(i.eixo).nome.toLowerCase())}</b> em ${esc(lista(excl.map(m => short(m.nome))))}.`);
+  if (on.size === 1) out.push(`Atuação <b>concentrada em ${esc(short(presentes[0].nome))}</b>.`);
+  else if (ausentes.length && ausentes.length < ms.length) out.push(`Ainda não chega a <b>${esc(lista(ausentes.map(m => short(m.nome))))}</b>.`);
+  const irmas = Q.iniDoEixo(i.eixo), rank = irmas.filter(x => Q.munSet(x.id).size > on.size).length + 1;
+  const empate = irmas.filter(x => x !== i && Q.munSet(x.id).size === on.size).length;
+  if (irmas.length > 1 && rank === 1) out.push(`<b>${empate ? 'Maior alcance, empatada' : 'Maior alcance'}</b> entre as ${irmas.length} iniciativas do eixo.`);
   return out;
 }
-function gaugeSvg(v, max){
-  const p = max ? v / max : 0, C = 2 * Math.PI * 46;
-  return `<svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="46" stroke="#f1f2f3"></circle><circle cx="56" cy="56" r="46" stroke="#414141" stroke-linecap="round" stroke-dasharray="${(p * C).toFixed(1)} ${C.toFixed(1)}"></circle></svg>`;
-}
-function renderExMain(){
-  const i = Q.ini(exSel); if (!i) return;
+function renderSpot(){
+  const i = Q.ini(fSel); if (!i) return;
   const e = Q.eixo(i.eixo), ms = DB.municipios, on = Q.munSet(i.id), np = Q.nProj(i.id);
-  const doEixo = Q.iniDoEixo(i.eixo), pos = doEixo.indexOf(i) + 1;
-  const sin = DB.iniciativas.filter(x => x.id !== i.id).map(x => ({ x, v: Q.overlap(i.id, x.id) })).filter(s => s.v > 0).sort((a, b) => b.v - a.v || a.x.nome.localeCompare(b.x.nome)).slice(0, 5);
-  const totMun = ms.length;
-  $('#exMain').innerHTML = `<div class="rt-fade">
-    <div class="ex__top">
-      <div>
-        <span class="ex__crumb"><span class="ax__dot" style="--c:${e.cor}"></span>${esc(e.nome)} · ${pos} de ${doEixo.length}</span>
-        <h2>${esc(i.nome)}</h2>
-        <div class="ex__tags">${i.tipo ? `<span class="rt-pill">${esc(i.tipo)}</span>` : ''}${i.status ? `<span class="rt-pill ${i.status === 'ativo' ? 'rt-pill--ok' : ''}">${esc(STATUS[i.status] || i.status)}</span>` : ''}</div>
+  const ordem = Q.ordem(), pos = ordem.indexOf(i);
+  /* linha de território: preenchimento entre o primeiro e o último município presente */
+  const idxs = ms.map((m, k) => on.has(m.id) ? k : -1).filter(k => k >= 0);
+  const step = 100 / ms.length, left = idxs.length > 1 ? step * (idxs[0] + .5) : 0, right = idxs.length > 1 ? 100 - step * (idxs[idxs.length - 1] + .5) : 100;
+  const maxQ = Math.max(...Q.atuDe(i.id).map(a => a.qtd || 0), 0);
+
+  let tab = '';
+  if (fTab === 'visao'){
+    const obs = observacoes(i);
+    tab = `
+      <div class="facts">
+        <div><strong>${on.size}<small style="font-size:14px;color:#8b9198">/${ms.length}</small></strong><span>municípios</span></div>
+        <div><strong>${Q.comsPot(i.id).length || '—'}</strong><span>comunidades no alcance</span></div>
+        <div><strong>${np || '—'}</strong><span>projetos</span></div>
+        <div><strong>${(i.meses || []).length ? i.meses.length : '—'}</strong><span>meses de atividade</span></div>
       </div>
-      <button class="rt-btn rt-btn--dark rt-btn--sm" data-open="${i.id}">Ficha completa →</button>
+      <div class="two">
+        <div><span class="blk-t">Sobre</span><p class="prose">${i.resumo ? esc(i.resumo) : '<span class="na">Descrição em levantamento.</span>'}</p>
+          ${obs.length ? `<span class="blk-t" style="margin-top:20px">Leitura</span><div class="notes">${obs.map(o => `<div class="note"><i>→</i><span>${o}</span></div>`).join('')}</div>` : ''}</div>
+        <div><span class="blk-t">Diretriz estratégica</span><div class="strat">${i.estrategia ? esc(i.estrategia) : '<span class="na">Diretriz em definição.</span>'}</div>
+          ${i.objetivo ? `<span class="blk-t" style="margin-top:20px">Objetivo</span><p class="prose">${esc(i.objetivo)}</p>` : ''}
+          ${i.publico ? `<span class="blk-t" style="margin-top:20px">Público</span><p class="prose">${esc(i.publico)}</p>` : ''}</div>
+      </div>`;
+  } else if (fTab === 'territorio'){
+    tab = `<div class="mrows">${ms.map(m => { const a = Q.atu(i.id, m.id), c = Q.comDe(m.id).length;
+      const w = a ? (a.qtd && maxQ ? a.qtd / maxQ * 100 : 100) : 0;
+      return `<div class="mrow ${a ? '' : 'off'}"><b>${esc(m.nome)}</b><i style="--w:${w}%"></i><small>${a ? (a.qtd ? plural(a.qtd, 'projeto', 'projetos') : 'presente') : 'sem atuação'}${a && c ? ` · ${c} com.` : ''}</small></div>`; }).join('')}</div>
+      <p class="rt-small" style="margin-top:12px">${maxQ ? 'Barras proporcionais ao número de projetos.' : 'Barra cheia indica presença no município.'}</p>`;
+  } else {
+    const sin = DB.iniciativas.filter(x => x.id !== i.id).map(x => ({ x, v: Q.overlap(i.id, x.id) })).filter(s => s.v > 0).sort((a, b) => b.v - a.v || a.x.nome.localeCompare(b.x.nome)).slice(0, 6);
+    tab = sin.length
+      ? `<span class="blk-t">Iniciativas que compartilham os mesmos territórios</span><div class="syn">${sin.map(s => `<button data-x="${s.x.id}"><span><span class="dot" style="--c:${Q.eixo(s.x.eixo).cor}"></span><em>${esc(sname(s.x))}</em></span><i style="--w:${nf(s.v * 100)}%"></i><b>${nf(s.v * 100)}%</b></button>`).join('')}</div>
+         <p class="rt-small" style="margin-top:12px">Percentual de sobreposição entre os municípios de cada iniciativa.</p>`
+      : `<p class="na">Sem sobreposição territorial com outras iniciativas.</p>`;
+  }
+
+  $('#spCard').innerHTML = `
+    <div class="sp__bar">
+      <span class="sp__crumb"><span class="dot" style="--c:${e.cor}"></span>${esc(e.nome)}</span>
+      <div class="sp__nav"><button data-nav="-1" aria-label="Iniciativa anterior">←</button><span>${pad2(pos + 1)} / ${pad2(ordem.length)}</span><button data-nav="1" aria-label="Próxima iniciativa">→</button></div>
     </div>
-    <p class="ex__about">${i.resumo ? esc(i.resumo) : '<span class="ex__empty">Descrição em levantamento.</span>'}</p>
-
-    <div class="ex__grid">
-      <div class="ex__card ex__card--wide"><h4>Onde está <small>${on.size} de ${totMun} municípios</small></h4>
-        <div class="terr">${ms.map(m => { const a = Q.atu(i.id, m.id), c = Q.comDe(m.id).length; return a
-          ? `<div class="terr__m on"><b>${esc(short(m.nome))}</b><span>${c ? c + ' comunidades' : 'Município'}</span><strong>${a.qtd || '●'}</strong><em>${a.qtd ? 'projetos' : 'presença'}</em></div>`
-          : `<div class="terr__m off"><b>${esc(short(m.nome))}</b><span>${c ? c + ' comunidades' : 'Município'}</span><strong>Sem atuação</strong></div>`; }).join('')}</div>
+    <div class="sp__body">
+      <h2>${esc(i.nome)}</h2>
+      ${(i.tipo || i.status) ? `<div class="sp__tags">${i.tipo ? `<span class="rt-pill">${esc(i.tipo)}</span>` : ''}${i.status ? `<span class="rt-pill ${i.status === 'ativo' ? 'rt-pill--ok' : ''}">${esc(STATUS[i.status] || i.status)}</span>` : ''}</div>` : ''}
+      <p class="sp__lead">${sintese(i)}</p>
+      <div class="route" aria-label="Presença por município">
+        ${idxs.length > 1 ? `<span class="route__fill" style="left:${left}%;right:${right}%"></span>` : ''}
+        ${ms.map(m => { const a = Q.atu(i.id, m.id); return `<div class="route__n ${a ? 'on' : ''} ${a && a.qtd ? 'q' : ''}"><i>${a ? (a.qtd || '✓') : ''}</i><b>${esc(short(m.nome))}</b><span>${a ? (a.qtd ? 'projetos' : 'presente') : '—'}</span></div>`; }).join('')}
       </div>
-
-      <div class="ex__card"><h4>Alcance</h4>
-        <div class="gauge">${gaugeSvg(on.size, totMun)}<div class="gauge__t"><strong>${nf(on.size / totMun * 100)}%</strong><span>dos municípios do Radar</span></div></div>
-        <div class="gauge__rows">
-          <div><span>Comunidades no alcance</span><b>${Q.comsPot(i.id).length || '—'}</b></div>
-          <div><span>Projetos</span><b>${np || '—'}</b></div>
-          <div><span>Período</span><b>${(i.meses || []).length ? i.meses.length + ' meses no ano' : '—'}</b></div>
-        </div>
+      <div class="tb" role="tablist">
+        ${[['visao', 'Visão geral'], ['territorio', 'Território'], ['conexoes', 'Conexões']].map(([k, l]) => `<button role="tab" data-t="${k}" class="${fTab === k ? 'is-on' : ''}" aria-selected="${fTab === k}">${l}</button>`).join('')}
       </div>
-
-      <div class="ex__card"><h4>Leitura estratégica</h4>
-        <div class="reads">${leituras(i).map(r => `<div class="read"><i aria-hidden="true">${r.ic}</i><div><b>${esc(r.t)}</b><p>${esc(r.p)}</p></div></div>`).join('')}</div>
-        <div class="strat"><span class="rt-label">Diretriz</span>${i.estrategia ? esc(i.estrategia) : '<span class="ex__empty">Diretriz estratégica em levantamento.</span>'}</div>
-      </div>
-
-      ${sin.length ? `<div class="ex__card ex__card--wide"><h4>Sinergias territoriais <small>iniciativas que atuam nos mesmos municípios</small></h4>
-        <div class="syn">${sin.map(s => `<button data-x="${s.x.id}"><span><span class="ax__dot" style="--c:${Q.eixo(s.x.eixo).cor};display:inline-block;margin-right:8px"></span>${esc(sname(s.x))}</span><i style="--w:${nf(s.v * 100)}%"></i><b>${nf(s.v * 100)}%</b></button>`).join('')}</div>
-      </div>` : ''}
-    </div>
-  </div>`;
-  $('#exMain').querySelectorAll('[data-open]').forEach(b => b.onclick = () => openIni(b.dataset.open));
-  $('#exMain').querySelectorAll('[data-x]').forEach(b => b.onclick = () => selectEx(b.dataset.x));
+      <div class="tp" role="tabpanel">${tab}</div>
+      <div class="sp__foot"><small>Objetivo, projetos, resultados e onde acontece</small><button class="rt-btn rt-btn--dark rt-btn--sm" data-open="${i.id}">Ficha completa →</button></div>
+    </div>`;
+  const card = $('#spCard');
+  card.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => step2(Number(b.dataset.nav)));
+  card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { fTab = b.dataset.t; renderSpot(); });
+  card.querySelectorAll('[data-x]').forEach(b => b.onclick = () => focusIni(b.dataset.x));
+  card.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openIni(b.dataset.open));
 }
+function step2(d){ const o = Q.ordem(), k = o.findIndex(x => x.id === fSel); focusIni(o[(k + d + o.length) % o.length].id); }
 
 /* =========================================================
-   4 · ALCANCE TERRITORIAL
+   4 · COBERTURA EM TRÊS NÍVEIS
    ========================================================= */
-function renderReach(){
-  const ms = DB.municipios;
-  const rows = [...DB.iniciativas].sort((a, b) => Q.munSet(b.id).size - Q.munSet(a.id).size || Q.nProj(b.id) - Q.nProj(a.id) || a.nome.localeCompare(b.nome));
-  $('#rc').innerHTML = `<div class="rc__head"><span>Iniciativa</span>${ms.map(m => `<span title="${esc(m.nome)}">${esc(short(m.nome))}</span>`).join('')}<span>Alcance</span></div>` +
-    rows.map(i => { const s = Q.munSet(i.id); return `<div class="rc__row" data-x="${i.id}" tabindex="0" role="button">
-      <span><span class="ax__dot" style="--c:${Q.eixo(i.eixo).cor}"></span><em>${esc(sname(i))}</em></span>
-      ${ms.map(m => { const a = Q.atu(i.id, m.id); return `<span class="rc__cell">${a ? (a.qtd ? `<b title="${a.qtd} projetos">${a.qtd}</b>` : '<i class="on"></i>') : '<i></i>'}</span>`; }).join('')}
-      <span class="rc__reach"><i style="--w:${s.size / ms.length * 100}%"></i><b>${s.size}/${ms.length}</b></span></div>`; }).join('');
-  $('#rc').querySelectorAll('[data-x]').forEach(r => { const fn = () => { selectEx(r.dataset.x); document.getElementById('explorador').scrollIntoView({ behavior:'smooth' }); }; r.onclick = fn; r.onkeydown = ev => { if (ev.key === 'Enter') fn(); }; });
-
-  $('#tm').innerHTML = ms.map(m => {
-    const inis = Q.iniEm(m.id);
-    return `<div class="tm__c" data-m="${m.id}" tabindex="0" role="link"><b>${esc(m.nome)}</b><strong>${pad2(inis.length)}</strong><span>de ${DB.iniciativas.length} iniciativas</span>
-      <div class="tm__bars">${EIXOS.map(e => { const n = inis.filter(i => i.eixo === e.id).length, t = Q.iniDoEixo(e.id).length; return `<div><span class="ax__dot" style="--c:${e.cor}"></span><i style="--w:${t ? n / t * 100 : 0}%"></i><em>${esc(e.nome.split(' ')[0])}</em><b>${n}</b></div>`; }).join('')}</div></div>`;
+function renderCoverage(){
+  const ms = DB.municipios, N = ms.length;
+  const pips = i => { const s = Q.munSet(i.id); return `<span class="pips" aria-label="${s.size} de ${N} municípios">${ms.map(m => `<i class="${s.has(m.id) ? 'on' : ''}" title="${esc(m.nome)}"></i>`).join('')}</span>`; };
+  const sort = a => a.sort((x, y) => Q.munSet(y.id).size - Q.munSet(x.id).size || Q.nProj(y.id) - Q.nProj(x.id) || x.nome.localeCompare(y.nome));
+  const tiers = [
+    { k:'lead', t:'Em todos os municípios', s:'Presença integral no território', f: i => Q.munSet(i.id).size === N },
+    { k:'', t:'Em parte do território', s:`Em 2 a ${N - 1} municípios`, f: i => { const n = Q.munSet(i.id).size; return n > 1 && n < N; } },
+    { k:'', t:'Próprias de um território', s:'Atuação em um único município', f: i => Q.munSet(i.id).size === 1 }
+  ];
+  $('#cv').innerHTML = tiers.map(t => {
+    const list = sort(DB.iniciativas.filter(t.f));
+    return `<div class="cv__col ${t.k}"><div class="cv__head"><div><b>${t.t}</b><small>${t.s}</small></div><strong>${pad2(list.length)}</strong></div>
+      <div class="cv__list">${list.length ? list.map(i => { const one = Q.munSet(i.id).size === 1 ? short(Q.munsDe(i.id)[0].nome) : '';
+        return `<button class="cv__it" data-x="${i.id}"><span><span class="dot" style="--c:${Q.eixo(i.eixo).cor}"></span><em>${esc(sname(i))}</em></span>${one ? `<small>${esc(one)}</small>` : pips(i)}</button>`; }).join('')
+        : `<p class="cv__empty">Nenhuma iniciativa neste nível.</p>`}</div></div>`;
   }).join('');
-  $('#tm').querySelectorAll('[data-m]').forEach(c => { const fn = () => location.href = `${CONFIG.PAGE_TERRITORIOS}?id=${encodeURIComponent(c.dataset.m)}`; c.onclick = fn; c.onkeydown = ev => { if (ev.key === 'Enter') fn(); }; });
-
-  $('#rcToggle').querySelectorAll('button').forEach(b => b.onclick = () => {
-    $('#rcToggle').querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
-    $('#rcIni').hidden = b.dataset.v !== 'ini'; $('#rcMun').hidden = b.dataset.v !== 'mun';
-  });
+  $('#cv').querySelectorAll('[data-x]').forEach(b => b.onclick = () => focusIni(b.dataset.x, true));
 }
 
 /* =========================================================
-   5 · CALENDÁRIO
+   5 · POR TERRITÓRIO
+   ========================================================= */
+function renderTerritories(){
+  const tot = DB.iniciativas.length;
+  $('#tt').innerHTML = DB.municipios.map(m => {
+    const inis = Q.iniEm(m.id);
+    return `<a class="tt__c" href="${CONFIG.PAGE_TERRITORIOS}?id=${encodeURIComponent(m.id)}">
+      <b>${esc(m.nome)}</b>
+      <div class="tt__n"><strong>${pad2(inis.length)}</strong><span>de ${tot} iniciativas</span></div>
+      <div class="tt__ring"><i style="--w:${inis.length / tot * 100}%"></i></div>
+      <div class="tt__ax">${EIXOS.map(e => { const n = inis.filter(i => i.eixo === e.id).length; return `<div class="${n ? '' : 'off'}"><span class="dot" style="--c:${n ? e.cor : '#d3d6d9'}"></span><em>${esc(e.nome)}</em><b>${n || '—'}</b></div>`; }).join('')}</div>
+      <span class="tt__go">Ver território ↗</span>
+    </a>`;
+  }).join('');
+}
+
+/* =========================================================
+   6 · CALENDÁRIO
    ========================================================= */
 function renderCalendar(){
   $('#calYear').textContent = CONFIG.ANO_CALENDARIO;
   const nowM = new Date().getFullYear() === CONFIG.ANO_CALENDARIO ? new Date().getMonth() + 1 : 0;
+  const comMeses = DB.iniciativas.filter(i => (i.meses || []).length);
+  if (!comMeses.length){
+    $('#calBox').innerHTML = `<div class="cal-empty">
+      <div class="cal-empty__m" aria-hidden="true">${MESES.map((m, k) => `<span class="${k + 1 === nowM ? 'now' : ''}"><i></i>${m[0]}</span>`).join('')}</div>
+      <div><b>Agenda ${CONFIG.ANO_CALENDARIO} em consolidação</b><p>Os períodos de realização de cada iniciativa serão publicados aqui, para planejar a presença nos territórios ao longo do ano.</p></div>
+    </div>`;
+    return;
+  }
   let body = '';
   EIXOS.forEach(e => {
-    const inis = Q.iniDoEixo(e.id);
+    const inis = Q.iniDoEixo(e.id).filter(i => (i.meses || []).length);
     if (!inis.length) return;
-    body += `<tr class="grp"><td colspan="13"><span class="ax__dot" style="--c:${e.cor};display:inline-block;margin-right:8px"></span>${esc(e.nome)}</td></tr>`;
+    body += `<tr class="grp"><td colspan="13"><span class="dot" style="--c:${e.cor};margin-right:8px"></span>${esc(e.nome)}</td></tr>`;
     inis.forEach(i => {
-      const ms = new Set(i.meses || []);
-      const cells = ms.size
-        ? MESES.map((_, k) => { const m = k + 1; if (!ms.has(m)) return `<td class="${m === nowM ? 'now' : ''}"></td>`;
-            const l = ms.has(m - 1), r = ms.has(m + 1), cls = l && r ? 'm' : r ? 'l' : l ? 'r' : '';
-            return `<td class="${m === nowM ? 'now' : ''}"><div class="slot ${cls}"></div></td>`; }).join('')
-        : `<td class="na" colspan="12">Período em levantamento</td>`;
-      body += `<tr><td class="n" data-open="${i.id}">${esc(sname(i))}</td>${cells}</tr>`;
+      const ms = new Set(i.meses);
+      body += `<tr><td class="n" data-open="${i.id}">${esc(sname(i))}</td>${MESES.map((_, k) => { const m = k + 1; if (!ms.has(m)) return `<td class="${m === nowM ? 'now' : ''}"></td>`;
+        const l = ms.has(m - 1), r = ms.has(m + 1), cls = l && r ? 'm' : r ? 'l' : l ? 'r' : '';
+        return `<td class="${m === nowM ? 'now' : ''}"><div class="slot ${cls}"></div></td>`; }).join('')}</tr>`;
     });
   });
-  $('#cal').innerHTML = `<thead><tr><th>Iniciativa</th>${MESES.map((m, k) => `<th class="${k + 1 === nowM ? 'now' : ''}">${m}</th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
-  $('#cal').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openIni(el.dataset.open));
+  $('#calBox').innerHTML = `<div class="cal-wrap"><table class="cal"><thead><tr><th>Iniciativa</th>${MESES.map((m, k) => `<th class="${k + 1 === nowM ? 'now' : ''}">${m}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  $('#calBox').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openIni(el.dataset.open));
 }
 
 /* =========================================================
@@ -773,8 +866,8 @@ function closeIni(){
 function renderSheet(i){
   const e = Q.eixo(i.eixo), atu = Q.atuDe(i.id), muns = Q.munsDe(i.id), projs = Q.projDe(i.id), np = Q.nProj(i.id);
   const pot = Q.comsPot(i.id), pub = Q.publicos(i);
-  const idx = DB.iniciativas.indexOf(i);
-  const prev = DB.iniciativas[(idx - 1 + DB.iniciativas.length) % DB.iniciativas.length], next = DB.iniciativas[(idx + 1) % DB.iniciativas.length];
+  const ordem = Q.ordem(), idx = ordem.indexOf(i);
+  const prev = ordem[(idx - 1 + ordem.length) % ordem.length], next = ordem[(idx + 1) % ordem.length];
   const ed = [...(i.edicoes || [])].sort((a, b) => String(b.data).localeCompare(String(a.data)));
   const fotos = (i.fotos || []).filter(f => f && f.url);
   const ms = new Set(i.meses || []);
@@ -794,7 +887,7 @@ function renderSheet(i){
     </div>
     <div class="in-sheet__body">
       <div class="in-cover">
-        <div class="in-cover__tags"><span><span class="ax__dot" style="--c:${e.cor}"></span>${esc(e.nome)}</span>${i.tipo ? `<span>${esc(i.tipo)}</span>` : ''}${i.status ? `<span>${esc(STATUS[i.status] || i.status)}</span>` : ''}</div>
+        <div class="in-cover__tags"><span><span class="dot" style="--c:${e.cor}"></span>${esc(e.nome)}</span>${i.tipo ? `<span>${esc(i.tipo)}</span>` : ''}${i.status ? `<span>${esc(STATUS[i.status] || i.status)}</span>` : ''}</div>
         <h2>${esc(i.nome)}</h2>
         ${i.resumo ? `<p>${esc(i.resumo)}</p>` : ''}
       </div>
@@ -827,9 +920,7 @@ function renderSheet(i){
             <div class="in-mapbox"><div id="iniMap"></div></div>
             <ul class="rt-list" style="margin-top:10px">${muns.map(m => { const a = atu.find(x => x.municipioId === m.id); return `<li><a class="rt-list__item rt-list__item--link" href="${CONFIG.PAGE_TERRITORIOS}?id=${encodeURIComponent(m.id)}"><b>${esc(m.nome)}</b><small>${a && a.qtd ? a.qtd + ' proj. ' : ''}↗</small></a></li>`; }).join('')}</ul>
           </div>
-          <div class="in-blk"><h3>Período</h3>
-            ${ms.size ? `<div class="in-months">${MESES.map((mm, k) => `<span class="${ms.has(k + 1) ? 'on' : ''}"><i></i>${mm[0]}</span>`).join('')}</div>` : `<p class="in-empty">Em levantamento</p>`}
-          </div>
+          ${ms.size ? `<div class="in-blk"><h3>Período</h3><div class="in-months">${MESES.map((mm, k) => `<span class="${ms.has(k + 1) ? 'on' : ''}"><i></i>${mm[0]}</span>`).join('')}</div></div>` : ''}
         </aside>
       </div>
       <div class="in-pn">
@@ -843,19 +934,19 @@ function renderSheet(i){
   $('#sheet').querySelectorAll('[data-ini]').forEach(b => b.onclick = () => openIni(b.dataset.ini));
   buildMap(i);
 }
+/* fundo cinza Esri + reserva OpenStreetMap + redesenho após zoom */
+const rtFundo = mp => {
+  const lyr = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom:16, maxZoom:19, updateWhenZooming:false, keepBuffer:4 });
+  let f = 0, t = false;
+  lyr.on('tileerror', () => { if (++f < 4 || t) return; t = true; lyr.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); });
+  const ref = () => { mp.invalidateSize(); mp.eachLayer(l => { if (l instanceof L.TileLayer) l.redraw(); }); };
+  mp.whenReady(() => setTimeout(ref, 300));
+  mp.on('zoomend', () => setTimeout(ref, 60));
+  return lyr;
+};
 async function buildMap(i){
   if (iniMap){ iniMap.remove(); iniMap = null; }
   if (typeof L === 'undefined') return;
-    /* fundo cinza Esri + reserva OpenStreetMap + redesenho após zoom */
-  const rtFundo = mp => {
-    const lyr = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom:16, maxZoom:19, updateWhenZooming:false, keepBuffer:4 });
-    let f = 0, t = false;
-    lyr.on('tileerror', () => { if (++f < 4 || t) return; t = true; lyr.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); });
-    const ref = () => { mp.invalidateSize(); mp.eachLayer(l => { if (l instanceof L.TileLayer) l.redraw(); }); };
-    mp.whenReady(() => setTimeout(ref, 300));
-    mp.on('zoomend', () => setTimeout(ref, 60));
-    return lyr;
-  };
   iniMap = L.map('iniMap', { zoomControl:false, scrollWheelZoom:false, dragging:false, doubleClickZoom:false, attributionControl:false }).setView([-3.66, -38.80], 8);
   rtFundo(iniMap).addTo(iniMap);
   L.marker([CONFIG.SEDE.lat, CONFIG.SEDE.lng], { icon: L.divIcon({ className:'', html:'<div class="rt-hq" style="transform:scale(.7)"><div class="rt-hq__core"></div></div>', iconSize:[44, 44], iconAnchor:[22, 22] }), zIndexOffset:2000, interactive:false }).addTo(iniMap);
@@ -867,18 +958,22 @@ async function buildMap(i){
     if (r.status !== 'fulfilled') return;
     const { m, geo } = r.value, act = on.has(m.id);
     const layer = L.geoJSON(geo, { interactive:false, style:{ color:'#fff', weight: act ? 2 : 1, fillColor: act ? '#414141' : '#b3b8bd', fillOpacity: act ? .55 : .15 } }).addTo(iniMap);
-    layer.bringToBack();
     b = b ? b.extend(layer.getBounds()) : L.latLngBounds(layer.getBounds().getSouthWest(), layer.getBounds().getNorthEast());
   });
   if (b) iniMap.fitBounds(b, { padding:[12, 12] });
 }
 
 /* =========================================================
-   CABEÇALHO e GUIA DA PÁGINA
+   CABEÇALHO, GUIA DA PÁGINA E REVELAÇÃO
    ========================================================= */
 function initHeader(){
   $('#burger').onclick = () => $('#nav').classList.toggle('is-open');
   document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.remove('is-open')));
+}
+function initReveal(){
+  if (!('IntersectionObserver' in window)){ document.querySelectorAll('.rv').forEach(el => el.classList.add('is-in')); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold:.12 });
+  document.querySelectorAll('.rv').forEach(el => io.observe(el));
 }
 function initGuide(){
   const dock = $('#pgDock'), panel = $('#pgPanel'), list = $('#pgList'), pct = $('#pgPct'), top = $('#topo');
@@ -918,14 +1013,22 @@ function initGuide(){
   initHeader();
   initGuide();
   DB = await loadData();
-  exSel = DB.iniciativas[0].id;
-  renderOverview(); renderAxes(); renderExList(); renderExMain(); renderReach(); renderCalendar();
-  $('#exQ').addEventListener('input', renderExList);
+  fSel = Q.ordem()[0].id;
+  renderOverview(); renderAxes(); renderIdx(); renderSpot(); renderCoverage(); renderTerritories(); renderCalendar();
+  initReveal();
   $('#sheetBg').onclick = closeIni;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && current) closeIni(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && current) return closeIni();
+    if (current || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
+    const r = document.getElementById('foco').getBoundingClientRect();
+    if (r.top < window.innerHeight * .6 && r.bottom > window.innerHeight * .3){
+      if (e.key === 'ArrowRight'){ e.preventDefault(); step2(1); }
+      if (e.key === 'ArrowLeft'){ e.preventDefault(); step2(-1); }
+    }
+  });
   const qs = new URLSearchParams(location.search);
   if (qs.get('eixo') && EIXOS.some(e => e.id === qs.get('eixo'))){ axOpen = qs.get('eixo'); renderAxes(); renderAxPanel(); }
-  if (qs.get('id') && Q.ini(qs.get('id'))){ selectEx(qs.get('id')); openIni(qs.get('id')); }
+  if (qs.get('id') && Q.ini(qs.get('id'))){ focusIni(qs.get('id')); openIni(qs.get('id')); }
 })();
 </script>
 </body>
